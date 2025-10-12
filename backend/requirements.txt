@@ -3,9 +3,10 @@ uvicorn[standard]
 sqlalchemy
 psycopg2-binary
 python-dotenv
-
-# Новые зависимости для этапа 2
-passlib[bcrypt]
-python-jose[cryptography]
 python-multipart
 pydantic[email]
+
+# Заменяем passlib[bcrypt] на конкретные, совместимые версии
+passlib==1.7.4
+bcrypt==3.2.0
+python-jose[cryptography]
