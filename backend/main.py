@@ -3,8 +3,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
-from .database import engine
-from . import models
+# ИЗМЕНЕНО: убрали точки перед импортами
+from database import engine 
+import models
 
 # Явное указание, что мы НЕ используем Alembic.
 # Вместо этого, следующая строка кода создает таблицы при запуске приложения,

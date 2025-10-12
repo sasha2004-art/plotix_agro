@@ -1,6 +1,8 @@
 from sqlalchemy import Column, Integer, String, DateTime
 from sqlalchemy.sql import func
-from .database import Base
+
+# ИЗМЕНЕНО: убрали точку перед импортом
+from database import Base 
 
 class User(Base):
     __tablename__ = "users"
