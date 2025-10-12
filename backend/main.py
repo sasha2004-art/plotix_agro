@@ -5,12 +5,10 @@ from dotenv import load_dotenv
 
 import models
 from database import engine
-from auth import router as auth_router # <--- ИМПОРТ РОУТЕРА
-from analysis import router as analysis_router # <--- ИМПОРТ НОВОГО РОУТЕРА
+from auth import router as auth_router
+from analysis import router as analysis_router
 
-# **Важное замечание:** Мы НЕ используем Alembic для миграций в этом проекте.
-# Следующая строка кода отвечает за создание всех таблиц на основе моделей SQLAlchemy
-# при каждом запуске приложения. Это подходит для разработки и простых сценариев.
+# Создание таблиц в БД
 models.Base.metadata.create_all(bind=engine)
 
 load_dotenv()
@@ -22,10 +20,8 @@ app = FastAPI(
 
 # Настройка CORS
 origins = [
-    os.getenv("CORS_ORIGIN", "http://localhost:5173"), # Добавлено значение по умолчанию
+    os.getenv("CORS_ORIGIN", "http://localhost:5173"),
 ]
-
-api_router = APIRouter(prefix="/api/v1")
 
 app.add_middleware(
     CORSMiddleware,
@@ -35,12 +31,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- Подключение роутеров ---
-app.include_router(auth_router) # <--- ПОДКЛЮЧЕНИЕ РОУТЕРА АУТЕНТИФИКАЦИИ
-app.include_router(analysis_router) # <--- ПОДКЛЮЧЕНИЕ РОУТЕРА АНАЛИЗА
+# 1. Создаем главный роутер с префиксом /api/v1
+api_router = APIRouter(prefix="/api/v1")
 
+# 2. Включаем роутеры аутентификации и анализа ВНУТРЬ api_router
+api_router.include_router(auth_router)
+api_router.include_router(analysis_router)
+
+# 3. Подключаем ТОЛЬКО главный роутер к основному приложению app
 app.include_router(api_router)
 
+
+# Этот эндпоинт останется в корне, по адресу "/"
 @app.get("/")
 def read_root():
     return {"message": "Welcome to Plotix-Agro Backend"}
