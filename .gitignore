@@ -1,0 +1,8 @@
+agro_analyst_ai_context.txt
+.env
+tmp.md
+node_modules
+pycache/
+__pycache__/
+venv/
+.venv/
