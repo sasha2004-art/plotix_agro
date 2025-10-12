@@ -5,10 +5,14 @@ import authService from '../services/authService';
 
 // Я добавил базовые компоненты для демонстрации.
 // В реальности их нужно будет создать с помощью `npx shadcn-vue@latest add`
-import { Button } from '@/components/ui/button/Button.vue';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input/Input.vue';
-import { Label } from '@/components/ui/label/Label.vue';
+import Button from '@/components/ui/Button.vue'; // Импортируем компонент по умолчанию
+import Card from '@/components/ui/Card.vue';
+import CardContent from '@/components/ui/CardContent.vue';
+import CardDescription from '@/components/ui/CardDescription.vue';
+import CardHeader from '@/components/ui/CardHeader.vue';
+import CardTitle from '@/components/ui/CardTitle.vue';
+import Input from '@/components/ui/Input.vue';
+import Label from '@/components/ui/Label.vue';
 
 const router = useRouter();
 const email = ref('');
