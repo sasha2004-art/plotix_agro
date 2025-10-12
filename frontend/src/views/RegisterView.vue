@@ -19,22 +19,26 @@ const password = ref('');
 const error = ref(null);
 
 const handleRegister = async () => {
+  // Объект с данными для отправки
+  const userData = {
+    full_name: fullName.value,
+    email: email.value,
+    password: password.value,
+  };
+
+  // !!! ВОТ КЛЮЧЕВАЯ СТРОКА ДЛЯ ДИАГНОСТИКИ !!!
+  console.log('Отправляю на сервер:', userData);
+
   try {
-    await authService.register({
-      full_name: fullName.value,
-      email: email.value,
-      password: password.value,
-    });
+    // Отправляем подготовленный объект
+    await authService.register(userData);
     router.push('/login');
   } catch (err) {
     if (err.response && err.response.data) {
-      // Если есть детальный ответ от сервера - показываем его
       console.error('Ошибка валидации от сервера:', err.response.data);
-      // Попробуем извлечь и показать более конкретное сообщение
       const detail = err.response.data.detail || 'Проверьте введенные данные.';
       error.value = `Ошибка: ${detail}`;
     } else {
-      // Если ответ от сервера не пришел
       error.value = 'Произошла сетевая ошибка. Попробуйте снова.';
       console.error(err);
     }
