@@ -1,5 +1,5 @@
 import os
-from fastapi import FastAPI
+from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
@@ -25,6 +25,8 @@ origins = [
     os.getenv("CORS_ORIGIN", "http://localhost:5173"), # Добавлено значение по умолчанию
 ]
 
+api_router = APIRouter(prefix="/api/v1")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -36,6 +38,8 @@ app.add_middleware(
 # --- Подключение роутеров ---
 app.include_router(auth_router) # <--- ПОДКЛЮЧЕНИЕ РОУТЕРА АУТЕНТИФИКАЦИИ
 app.include_router(analysis_router) # <--- ПОДКЛЮЧЕНИЕ РОУТЕРА АНАЛИЗА
+
+app.include_router(api_router)
 
 @app.get("/")
 def read_root():
