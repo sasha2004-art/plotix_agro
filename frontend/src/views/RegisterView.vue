@@ -1,3 +1,80 @@
+<script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router';
+import authService from '../services/authService'
+
+import { Button } from '../components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
+import { Input } from '../components/ui/input'
+import { Label } from '../components/ui/label'
+
+const router = useRouter();
+const fullName = ref('');
+const email = ref('');
+const password = ref('');
+const error = ref(null);
+
+const handleRegister = async () => {
+  try {
+    await authService.register({
+      full_name: fullName.value,
+      email: email.value,
+      password: password.value,
+    });
+    // После успешной регистрации перенаправляем на страницу входа
+    router.push('/login');
+  } catch (err) {
+    error.value = 'Не удалось зарегистрироваться. Возможно, такой email уже существует.';
+    console.error(err);
+  }
+};
+</script>
+
 <template>
-  <h1>Страница регистрации</h1>
+  <div class="min-h-screen flex items-center justify-center bg-background p-4">
+    <Card class="w-full max-w-sm">
+      <CardHeader>
+        <CardTitle class="text-2xl">
+          Создание аккаунта
+        </CardTitle>
+        <CardDescription>
+          Введите ваши данные для начала работы.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form @submit.prevent="handleRegister" class="grid gap-4">
+          <div class="grid gap-2">
+            <Label for="full-name">Полное имя</Label>
+            <Input id="full-name" v-model="fullName" placeholder="Иван Иванов" required />
+          </div>
+          <div class="grid gap-2">
+            <Label for="email">Email</Label>
+            <Input
+              id="email"
+              v-model="email"
+              type="email"
+              placeholder="m@example.com"
+              required
+            />
+          </div>
+          <div class="grid gap-2">
+            <Label for="password">Пароль</Label>
+            <Input id="password" v-model="password" type="password" required />
+          </div>
+           <div v-if="error" class="text-sm text-red-500">
+            {{ error }}
+          </div>
+          <Button type="submit" class="w-full">
+            Создать аккаунт
+          </Button>
+        </form>
+         <div class="mt-4 text-center text-sm">
+          Уже есть аккаунт?
+          <router-link to="/login" class="underline">
+            Войти
+          </router-link>
+        </div>
+      </CardContent>
+    </Card>
+  </div>
 </template>
