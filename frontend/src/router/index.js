@@ -3,6 +3,7 @@ import LandingView from '../views/LandingView.vue';
 import LoginView from '../views/LoginView.vue';
 import RegisterView from '../views/RegisterView.vue';
 import DashboardView from '../views/DashboardView.vue';
+import DashboardLayout from '../layouts/DashboardLayout.vue'; // <-- Импортируем лейаут
 
 const routes = [
   {
@@ -22,9 +23,16 @@ const routes = [
   },
   {
     path: '/dashboard',
-    name: 'Dashboard',
-    component: DashboardView,
-    meta: { requiresAuth: true } // <-- Защищаем этот роут
+    component: DashboardLayout, // <-- Используем лейаут как родительский компонент
+    meta: { requiresAuth: true }, // <-- Защищаем все дочерние роуты
+    children: [
+      {
+        path: '', // <-- Пустой path означает, что это /dashboard
+        name: 'Dashboard',
+        component: DashboardView,
+      },
+      // Другие страницы дашборда можно будет добавить сюда
+    ],
   },
 ];
 

@@ -7,6 +7,7 @@ import models
 from database import engine
 from auth import router as auth_router
 from analysis import router as analysis_router
+from fields import router as fields_router # <-- Импортируем новый роутер
 
 # Создание таблиц в БД
 models.Base.metadata.create_all(bind=engine)
@@ -34,9 +35,10 @@ app.add_middleware(
 # 1. Создаем главный роутер с префиксом /api/v1
 api_router = APIRouter(prefix="/api/v1")
 
-# 2. Включаем роутеры аутентификации и анализа ВНУТРЬ api_router
+# 2. Включаем все роутеры ВНУТРЬ api_router
 api_router.include_router(auth_router)
 api_router.include_router(analysis_router)
+api_router.include_router(fields_router) # <-- Добавляем роутер полей
 
 # 3. Подключаем ТОЛЬКО главный роутер к основному приложению app
 app.include_router(api_router)

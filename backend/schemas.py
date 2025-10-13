@@ -1,12 +1,13 @@
-from pydantic import BaseModel, EmailStr
+import json
+from pydantic import BaseModel, EmailStr, validator
+from typing import Dict, Any
 
-# Схема для создания пользователя
+# ================= USER SCHEMAS =================
 class UserCreate(BaseModel):
     full_name: str
     email: EmailStr
     password: str
 
-# Схема для отображения пользователя (без пароля)
 class UserOut(BaseModel):
     id: int
     full_name: str
@@ -15,7 +16,28 @@ class UserOut(BaseModel):
     class Config:
         orm_mode = True
 
-# Схема для токена
+# ================= TOKEN SCHEMAS =================
 class Token(BaseModel):
     access_token: str
     token_type: str
+
+# ================= FIELD SCHEMAS =================
+class FieldCreate(BaseModel):
+    name: str
+    geometry: Dict[str, Any] # Ожидаем GeoJSON-совместимый объект
+
+class FieldOut(BaseModel):
+    id: int
+    owner_id: int
+    name: str
+    geometry: Dict[str, Any] # Будем отдавать объект, а не строку
+    area_hectares: float
+
+    @validator('geometry', pre=True)
+    def parse_geometry(cls, v):
+        if isinstance(v, str):
+            return json.loads(v)
+        return v
+
+    class Config:
+        orm_mode = True

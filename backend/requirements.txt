@@ -10,3 +10,7 @@ pydantic[email]
 passlib==1.7.4
 bcrypt==3.2.0
 python-jose[cryptography]
+
+# Библиотеки для гео-вычислений
+pyproj
+shapely
