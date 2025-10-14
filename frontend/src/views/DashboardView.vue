@@ -47,14 +47,9 @@
       <div v-if="isCreationMode" class="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-background/80 text-foreground px-4 py-2 rounded-full shadow-lg animate-pulse">
         <p>Выделите ваше поле на карте, используя инструмент "Полигон".</p>
       </div>
-      <!-- Основная карта теперь просто показывает все поля -->
       <MapComponent :fields="fields" @polygon-drawn="handlePolygonDrawn" />
     </main>
 
-    <!-- 
-      НОВОЕ: Модальное окно, которое рендерится только когда для него выбрано поле.
-      Мы используем v-if чтобы компонент (и его внутренняя карта) создавались заново каждый раз.
-    -->
     <FieldDetailModal 
       v-if="selectedFieldForModal"
       v-model:open="isModalOpen"
@@ -68,7 +63,7 @@ import { ref, onMounted } from 'vue';
 import MapComponent from '@/components/MapComponent.vue';
 import FieldCard from '@/components/FieldCard.vue';
 import FieldCardSkeleton from '@/components/FieldCardSkeleton.vue';
-import FieldDetailModal from '@/components/FieldDetailModal.vue'; // <-- Импортируем модалку
+import FieldDetailModal from '@/components/FieldDetailModal.vue';
 import fieldService from '@/services/fieldService';
 import Button from '@/components/ui/Button.vue';
 import Input from '@/components/ui/Input.vue';
@@ -79,6 +74,7 @@ import CardDescription from '@/components/ui/CardDescription.vue';
 import CardHeader from '@/components/ui/CardHeader.vue';
 import CardTitle from '@/components/ui/CardTitle.vue';
 
+// --- Переменные состояния компонента ---
 const fields = ref([]);
 const isLoading = ref(true);
 const isSaving = ref(false);
@@ -86,34 +82,67 @@ const error = ref(null);
 const newGeometry = ref(null);
 const newFieldName = ref('');
 const isCreationMode = ref(false);
-
-// --- НОВЫЕ ПЕРЕМЕННЫЕ для управления модальным окном ---
 const isModalOpen = ref(false);
 const selectedFieldForModal = ref(null);
 
-// --- НОВАЯ ФУНКЦИЯ для открытия модального окна ---
+// --- Функции ---
+
 const openFieldModal = (field) => {
   selectedFieldForModal.value = field;
   isModalOpen.value = true;
 };
 
-const fetchFields = async () => { /* ... код без изменений ... */ };
-const startCreationMode = () => { /* ... код без изменений ... */ };
-const handlePolygonDrawn = (geometry) => { /* ... код без изменений ... */ };
-const cancelCreation = () => { /* ... код без изменений ... */ };
-const handleCreateField = async () => { /* ... код без изменений ... */ };
+const fetchFields = async () => {
+  try {
+    isLoading.value = true;
+    error.value = null;
+    const response = await fieldService.getFields();
+    fields.value = response.data;
+  } catch (err) {
+    console.error("Ошибка при загрузке полей:", err);
+    error.value = "Не удалось загрузить данные полей.";
+  } finally {
+    isLoading.value = false;
+  }
+};
 
-// --- Копируем неизмененный код из предыдущих версий ---
+const startCreationMode = () => {
+  isCreationMode.value = true;
+};
+
+const handlePolygonDrawn = (geometry) => {
+  newGeometry.value = geometry;
+  isCreationMode.value = false;
+};
+
+const cancelCreation = () => {
+  newGeometry.value = null;
+  newFieldName.value = '';
+  isCreationMode.value = false;
+};
+
+const handleCreateField = async () => {
+  if (!newFieldName.value.trim() || !newGeometry.value) return;
+  try {
+    isSaving.value = true;
+    error.value = null;
+    await fieldService.createField({ name: newFieldName.value, geometry: newGeometry.value });
+    cancelCreation();
+    await fetchFields();
+  } catch (err) {
+    console.error("Ошибка при создании поля:", err);
+    error.value = "Не удалось сохранить поле.";
+  } finally {
+    isSaving.value = false;
+  }
+};
+
+// --- Хук жизненного цикла ---
 onMounted(fetchFields);
-const fetchFields = async () => { try { isLoading.value = true; error.value = null; const response = await fieldService.getFields(); fields.value = response.data; } catch (err) { console.error("Ошибка при загрузке полей:", err); error.value = "Не удалось загрузить данные полей."; } finally { isLoading.value = false; } };
-const startCreationMode = () => { isCreationMode.value = true; };
-const handlePolygonDrawn = (geometry) => { newGeometry.value = geometry; isCreationMode.value = false; };
-const cancelCreation = () => { newGeometry.value = null; newFieldName.value = ''; isCreationMode.value = false; };
-const handleCreateField = async () => { if (!newFieldName.value.trim() || !newGeometry.value) return; try { isSaving.value = true; error.value = null; await fieldService.createField({ name: newFieldName.value, geometry: newGeometry.value }); cancelCreation(); await fetchFields(); } catch (err) { console.error("Ошибка при создании поля:", err); error.value = "Не удалось сохранить поле."; } finally { isSaving.value = false; } };
 </script>
 
 <style>
-/* Стили скроллбара остаются без изменений */
+/* Стили скроллбара */
 .overflow-y-auto { scrollbar-width: thin; scrollbar-color: hsl(var(--muted)) hsl(var(--background)); }
 .overflow-y-auto::-webkit-scrollbar { width: 8px; }
 .overflow-y-auto::-webkit-scrollbar-track { background: hsl(var(--background)); }
