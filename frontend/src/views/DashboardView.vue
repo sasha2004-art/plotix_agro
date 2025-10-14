@@ -84,7 +84,8 @@
 import { ref, onMounted } from 'vue';
 import MapComponent from '@/components/MapComponent.vue';
 import FieldCard from '@/components/FieldCard.vue';
-import FieldCardSkeleton from '@/components-added/FieldCardSkeleton.vue';
+// --- ИСПРАВЛЕННЫЙ ПУТЬ ---
+import FieldCardSkeleton from '@/components/FieldCardSkeleton.vue';
 import fieldService from '@/services/fieldService';
 import Button from '@/components/ui/Button.vue';
 import Input from '@/components/ui/Input.vue';
