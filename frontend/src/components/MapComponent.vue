@@ -1,9 +1,10 @@
-<template>
-  <div ref="mapContainer" class="w-full h-full" />
+<template
+  ><div ref="mapContainer" class="w-full h-full" />
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue';
+// 1. Импортируем nextTick из vue
+import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import mapboxgl from 'mapbox-gl';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -35,18 +36,20 @@ mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
 const zoomToFeatures = (features) => {
   if (!map || features.length === 0) return;
 
-  // ===== ГЛАВНОЕ ИЗМЕНЕНИЕ ЗДЕСЬ =====
-  // Принудительно обновляем размер карты. Это решает проблему
-  // инициализации карты внутри модального окна.
-  map.resize();
+  // 2. Оборачиваем всю логику в nextTick
+  // Это гарантирует, что код выполнится ПОСЛЕ того, как DOM обновится.
+  nextTick(() => {
+    // Теперь resize() будет вызван на 100% видимом элементе
+    map.resize();
 
-  const bounds = new mapboxgl.LngLatBounds();
-  features.forEach(feature => {
-    const coordinates = feature.geometry.coordinates[0];
-    coordinates.forEach(coord => bounds.extend(coord));
+    const bounds = new mapboxgl.LngLatBounds();
+    features.forEach(feature => {
+      const coordinates = feature.geometry.coordinates[0];
+      coordinates.forEach(coord => bounds.extend(coord));
+    });
+
+    map.fitBounds(bounds, { padding: 80, maxZoom: 15, duration: 0 }); // padding можно уменьшить, duration убрать для мгновенности
   });
-
-  map.fitBounds(bounds, { padding: 100, maxZoom: 15, duration: 1000 });
 };
 
 onMounted(() => {
@@ -109,7 +112,6 @@ onMounted(() => {
         map.getCanvas().style.cursor = '';
       });
       
-      // Логика отрисовки и зума при монтировании
       if (props.fields.length > 0) {
         drawExistingFields(props.fields);
         zoomToFeatures(props.fields);
@@ -131,20 +133,15 @@ const drawExistingFields = (fieldsToDraw) => {
   map.getSource('user-fields-source').setData(geojson);
 };
 
-// Следим за изменением полей, чтобы обновлять карту
 watch(() => props.fields, (newFields, oldFields) => {
-  // Проверяем, что map уже создан и что oldFields вообще существует
   if (map && oldFields) {
     drawExistingFields(newFields);
-    // Условие oldFields.length === 0 гарантирует, что мы приближаем вид
-    // только при первой загрузке полей для этого экземпляра карты.
     if (newFields.length > 0 && oldFields.length === 0) {
       zoomToFeatures(newFields);
     }
   }
 }, { deep: true });
 
-// Следим за подсветкой выбранного поля
 watch(() => props.selectedFieldId, (newId) => {
   if (!map || !map.getSource('selected-field-source')) return;
 
@@ -152,7 +149,6 @@ watch(() => props.selectedFieldId, (newId) => {
   
   if (newId === null) {
     selectedFieldSource.setData({ type: 'FeatureCollection', features: [] });
-    // Не нужно отдалять, если это карта в модалке
     if(!props.readOnly) zoomToFeatures(props.fields);
   } else {
     const selectedField = props.fields.find(f => f.id === newId);
