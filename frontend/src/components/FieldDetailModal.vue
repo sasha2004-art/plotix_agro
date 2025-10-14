@@ -75,10 +75,16 @@ const handleClose = () => {
 
       <div class="flex-shrink-0 h-1/2 mt-4 rounded-lg overflow-hidden border">
         <!-- 
-          Передаем в карту массив из ОДНОГО поля, чтобы она сфокусировалась именно на нем.
-          Ключ :key помогает Vue перерисовать компонент, если мы будем открывать модалку для разных полей.
+          Вот ключевое изменение: добавлено :read-only="true"
+          Теперь карта в модалке знает, что нужно скрыть кнопки рисования.
+          Также передаем selectedFieldId для подсветки.
         -->
-        <MapComponent :key="field.id" :fields="[field]" />
+        <MapComponent
+          :key="field.id"
+          :fields="[field]"
+          :selected-field-id="field.id"
+          :read-only="true"
+        />
       </div>
     </DialogContent>
   </Dialog>
