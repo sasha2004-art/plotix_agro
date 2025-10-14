@@ -38,10 +38,7 @@ onMounted(() => {
 
   draw = new MapboxDraw({
     displayControlsDefault: false,
-    controls: {
-      polygon: true,
-      trash: true,
-    },
+    controls: { polygon: true, trash: true },
     defaultMode: 'draw_polygon',
     styles: drawStyles
   });
@@ -50,41 +47,21 @@ onMounted(() => {
   map.addControl(new mapboxgl.NavigationControl(), 'top-right');
 
   map.on('draw.create', (e) => {
-    const geometry = e.features[0].geometry;
-    emit('polygon-drawn', geometry);
+    emit('polygon-drawn', e.features[0].geometry);
     draw.deleteAll();
   });
-  
-  // ==========================================================
-  //  ИЗМЕНЕНИЕ: БЛОК map.on('load', ...) ПОЛНОСТЬЮ УДАЛЕН
-  //  Теперь за отрисовку отвечает только watch ниже.
-  // ==========================================================
-});
 
-const drawExistingFields = (fieldsToDraw) => {
-  // Добавлена проверка, чтобы не выполнять лишних действий, если карта еще не готова
-  if (!map || !map.isStyleLoaded()) return;
-
-  const source = map.getSource('user-fields');
-
-  const newGeoJSON = {
-    type: 'FeatureCollection',
-    features: fieldsToDraw.map(field => ({
-      type: 'Feature',
-      geometry: field.geometry,
-      properties: { id: field.id, name: field.name },
-    })),
-  };
-
-  // Вместо удаления и создания слоев, просто обновляем данные источника.
-  // Это более эффективно.
-  if (source) {
-    source.setData(newGeoJSON);
-  } else {
+  // ГАРАНТИРУЕМ, ЧТО КАРТА ЗАГРУЖЕНА, ПРЕЖДЕ ЧЕМ РИСОВАТЬ
+  map.on('load', () => {
+    // Создаем пустой источник данных для полей
     map.addSource('user-fields', {
       type: 'geojson',
-      data: newGeoJSON,
+      data: {
+        type: 'FeatureCollection',
+        features: [],
+      },
     });
+    // Создаем слои для этого источника
     map.addLayer({
       id: 'user-fields-layer-fill',
       type: 'fill',
@@ -97,22 +74,36 @@ const drawExistingFields = (fieldsToDraw) => {
       source: 'user-fields',
       paint: { 'line-color': '#000', 'line-width': 2 },
     });
+
+    // После того как все готово, рисуем поля, если они уже есть
+    drawExistingFields(props.fields);
+  });
+});
+
+const drawExistingFields = (fieldsToDraw) => {
+  // Проверяем, что карта и источник данных существуют
+  if (!map || !map.getSource('user-fields')) {
+    return;
   }
+
+  const newGeoJSON = {
+    type: 'FeatureCollection',
+    features: fieldsToDraw.map(field => ({
+      type: 'Feature',
+      geometry: field.geometry,
+      properties: { id: field.id, name: field.name },
+    })),
+  };
+
+  // Просто обновляем данные в существующем источнике
+  map.getSource('user-fields').setData(newGeoJSON);
 };
 
-// Этот watch теперь единственный, кто отвечает за отрисовку полей.
-// Он сработает, когда данные придут с сервера и props.fields обновятся.
+// watch теперь очень простой: он просто вызывает функцию отрисовки
+// без лишних проверок. Опция `immediate` убрана.
 watch(() => props.fields, (newFields) => {
-  // Добавляем проверку: если карта уже загружена, рисуем сразу.
-  // Если нет, ждем события 'load' и рисуем тогда.
-  if (map.isStyleLoaded()) {
-    drawExistingFields(newFields);
-  } else {
-    map.once('load', () => {
-      drawExistingFields(newFields);
-    });
-  }
-}, { deep: true, immediate: true }); // immediate: true - чтобы сработать при первой загрузке
+  drawExistingFields(newFields);
+}, { deep: true });
 
 
 onUnmounted(() => {
