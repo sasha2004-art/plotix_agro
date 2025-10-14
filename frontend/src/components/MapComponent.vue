@@ -1,14 +1,9 @@
-<template>
-  <div ref="mapContainer" class="w-full h-full rounded-lg" />
-</template>
-
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import mapboxgl from 'mapbox-gl';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
-
 
 const props = defineProps({
   fields: {
@@ -25,47 +20,13 @@ let draw = null;
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
 
-// ++ НАЧАЛО: Стили для исправления ошибки рендеринга
 const drawStyles = [
-    // СТИЛЬ ДЛЯ АКТИВНОГО РИСОВАНИЯ (пунктир)
-    {
-        "id": "gl-draw-line",
-        "type": "line",
-        "filter": ["all", ["==", "$type", "LineString"], ["!=", "mode", "static"]],
-        "layout": { "line-cap": "round", "line-join": "round" },
-        "paint": { "line-color": "#D20C0C", "line-dasharray": [0.2, 2], "line-width": 2 }
-    },
-    // СТИЛЬ ДЛЯ ТОЧЕК (вершин полигона)
-    {
-        "id": "gl-draw-polygon-and-line-vertex-stroke-inactive",
-        "type": "circle",
-        "filter": ["all", ["==", "meta", "vertex"], ["==", "$type", "Point"], ["!=", "mode", "static"]],
-        "paint": { "circle-radius": 5, "circle-color": "#fff" }
-    },
-    {
-        "id": "gl-draw-polygon-and-line-vertex-inactive",
-        "type": "circle",
-        "filter": ["all", ["==", "meta", "vertex"], ["==", "$type", "Point"], ["!=", "mode", "static"]],
-        "paint": { "circle-radius": 3, "circle-color": "#D20C0C" }
-    },
-    // СТИЛЬ ДЛЯ ЗАЛИВКИ ПОЛИГОНА В РЕЖИМЕ РИСОВАНИЯ
-    {
-        "id": "gl-draw-polygon-fill",
-        "type": "fill",
-        "filter": ["all", ["==", "$type", "Polygon"], ["!=", "mode", "static"]],
-        "paint": { "fill-color": "#D20C0C", "fill-outline-color": "#D20C0C", "fill-opacity": 0.1 }
-    },
-    // СТИЛЬ ДЛЯ ОБВОДКИ ПОЛИГОНА В РЕЖИМЕ РИСОВАНИЯ
-    {
-        "id": "gl-draw-polygon-stroke-active",
-        "type": "line",
-        "filter": ["all", ["==", "$type", "Polygon"], ["!=", "mode", "static"]],
-        "layout": { "line-cap": "round", "line-join": "round" },
-        "paint": { "line-color": "#D20C0C", "line-dasharray": [0.2, 2], "line-width": 2 }
-    }
+    { "id": "gl-draw-line", "type": "line", "filter": ["all", ["==", "$type", "LineString"], ["!=", "mode", "static"]], "layout": { "line-cap": "round", "line-join": "round" }, "paint": { "line-color": "#D20C0C", "line-dasharray": [0.2, 2], "line-width": 2 } },
+    { "id": "gl-draw-polygon-and-line-vertex-stroke-inactive", "type": "circle", "filter": ["all", ["==", "meta", "vertex"], ["==", "$type", "Point"], ["!=", "mode", "static"]], "paint": { "circle-radius": 5, "circle-color": "#fff" } },
+    { "id": "gl-draw-polygon-and-line-vertex-inactive", "type": "circle", "filter": ["all", ["==", "meta", "vertex"], ["==", "$type", "Point"], ["!=", "mode", "static"]], "paint": { "circle-radius": 3, "circle-color": "#D20C0C" } },
+    { "id": "gl-draw-polygon-fill", "type": "fill", "filter": ["all", ["==", "$type", "Polygon"], ["!=", "mode", "static"]], "paint": { "fill-color": "#D20C0C", "fill-outline-color": "#D20C0C", "fill-opacity": 0.1 } },
+    { "id": "gl-draw-polygon-stroke-active", "type": "line", "filter": ["all", ["==", "$type", "Polygon"], ["!=", "mode", "static"]], "layout": { "line-cap": "round", "line-join": "round" }, "paint": { "line-color": "#D20C0C", "line-dasharray": [0.2, 2], "line-width": 2 } }
 ];
-// -- КОНЕЦ: Стили для исправления ошибки рендеринга
-
 
 onMounted(() => {
   map = new mapboxgl.Map({
@@ -82,7 +43,7 @@ onMounted(() => {
       trash: true,
     },
     defaultMode: 'draw_polygon',
-    styles: drawStyles // <-- ДОБАВЛЯЕМ СТИЛИ ЗДЕСЬ
+    styles: drawStyles
   });
 
   map.addControl(draw, 'top-right');
@@ -94,25 +55,19 @@ onMounted(() => {
     draw.deleteAll();
   });
   
-  map.on('load', () => {
-    drawExistingFields(props.fields);
-  });
+  // ==========================================================
+  //  ИЗМЕНЕНИЕ: БЛОК map.on('load', ...) ПОЛНОСТЬЮ УДАЛЕН
+  //  Теперь за отрисовку отвечает только watch ниже.
+  // ==========================================================
 });
 
 const drawExistingFields = (fieldsToDraw) => {
+  // Добавлена проверка, чтобы не выполнять лишних действий, если карта еще не готова
   if (!map || !map.isStyleLoaded()) return;
 
-  // Удаляем старые слои, если они есть, чтобы избежать дублирования
-  const existingSource = map.getSource('user-fields');
-  if (existingSource) {
-    map.removeLayer('user-fields-layer-fill');
-    map.removeLayer('user-fields-layer-outline');
-    map.removeSource('user-fields');
-  }
+  const source = map.getSource('user-fields');
 
-  if (fieldsToDraw.length === 0) return;
-
-  const geojson = {
+  const newGeoJSON = {
     type: 'FeatureCollection',
     features: fieldsToDraw.map(field => ({
       type: 'Feature',
@@ -121,36 +76,43 @@ const drawExistingFields = (fieldsToDraw) => {
     })),
   };
 
-  map.addSource('user-fields', {
-    type: 'geojson',
-    data: geojson,
-  });
-
-  map.addLayer({
-    id: 'user-fields-layer-fill',
-    type: 'fill',
-    source: 'user-fields',
-    paint: {
-      'fill-color': '#088',
-      'fill-opacity': 0.4,
-    },
-  });
-  
-  map.addLayer({
-    id: 'user-fields-layer-outline',
-    type: 'line',
-    source: 'user-fields',
-    paint: {
-      'line-color': '#000',
-      'line-width': 2,
-    },
-  });
+  // Вместо удаления и создания слоев, просто обновляем данные источника.
+  // Это более эффективно.
+  if (source) {
+    source.setData(newGeoJSON);
+  } else {
+    map.addSource('user-fields', {
+      type: 'geojson',
+      data: newGeoJSON,
+    });
+    map.addLayer({
+      id: 'user-fields-layer-fill',
+      type: 'fill',
+      source: 'user-fields',
+      paint: { 'fill-color': '#088', 'fill-opacity': 0.4 },
+    });
+    map.addLayer({
+      id: 'user-fields-layer-outline',
+      type: 'line',
+      source: 'user-fields',
+      paint: { 'line-color': '#000', 'line-width': 2 },
+    });
+  }
 };
 
-// Перерисовываем поля при изменении пропа
+// Этот watch теперь единственный, кто отвечает за отрисовку полей.
+// Он сработает, когда данные придут с сервера и props.fields обновятся.
 watch(() => props.fields, (newFields) => {
-  drawExistingFields(newFields);
-}, { deep: true });
+  // Добавляем проверку: если карта уже загружена, рисуем сразу.
+  // Если нет, ждем события 'load' и рисуем тогда.
+  if (map.isStyleLoaded()) {
+    drawExistingFields(newFields);
+  } else {
+    map.once('load', () => {
+      drawExistingFields(newFields);
+    });
+  }
+}, { deep: true, immediate: true }); // immediate: true - чтобы сработать при первой загрузке
 
 
 onUnmounted(() => {
