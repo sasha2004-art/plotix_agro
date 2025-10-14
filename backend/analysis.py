@@ -1,13 +1,16 @@
-# backend/analysis.py
-
-from fastapi import APIRouter, Depends, HTTPException, status
+import os
+import json
+from uuid import UUID
+from fastapi import APIRouter, Depends, HTTPException, status, Header
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 import crud
 import schemas
-from database import SessionLocal, Base
+from database import SessionLocal
 from auth import get_current_user
 from tasks import run_fast_analysis_task, run_detailed_analysis_task
+from websocket_manager import manager # <-- Импортируем менеджер
 
 router = APIRouter(
     prefix="/analysis",
@@ -20,6 +23,11 @@ def get_db():
         yield db
     finally:
         db.close()
+        
+class WorkerCallbackData(BaseModel):
+    analysis_id: UUID
+    status: str # "SUCCESS" or "FAILED"
+    result_data: dict | None = None
 
 @router.post("/fast/{field_id}", response_model=schemas.AnalysisRequestResponse, status_code=status.HTTP_202_ACCEPTED)
 def start_fast_analysis(
@@ -77,3 +85,44 @@ def start_detailed_analysis(
     )
     
     return {"message": "Detailed analysis started", "task_id": analysis_record.id}
+
+@router.post("/callback", status_code=status.HTTP_200_OK)
+async def analysis_callback(
+    data: WorkerCallbackData,
+    x_worker_token: str = Header(...),
+    db: Session = Depends(get_db)
+):
+    """
+    Этот эндпоинт принимает результаты от ML-воркера.
+    """
+    WORKER_SECRET = os.getenv("WORKER_SECRET_TOKEN")
+    if not WORKER_SECRET or x_worker_token != WORKER_SECRET:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid worker token")
+
+    # 1. Обновляем статус в БД
+    updated_analysis = crud.update_analysis_status(
+        db, 
+        analysis_id=data.analysis_id,
+        status=data.status,
+        result_data=data.result_data
+    )
+
+    if not updated_analysis:
+        # Если анализ с таким ID не найден, просто логируем
+        print(f"Callback received for unknown analysis_id: {data.analysis_id}")
+        return {"message": "Callback received for unknown analysis."}
+        
+    # 2. Отправляем уведомление пользователю через WebSocket
+    owner_id = updated_analysis.field.owner_id
+    
+    # Формируем сообщение для фронтенда
+    # (пока простое, потом можно будет сделать сложнее по брифу)
+    websocket_message = {
+        "event": "fast_analysis_complete",
+        "task_id": str(updated_analysis.id),
+        "status": updated_analysis.status,
+        "result": updated_analysis.result_data
+    }
+    await manager.send_personal_message(json.dumps(websocket_message), owner_id)
+
+    return {"message": "Callback processed successfully."}

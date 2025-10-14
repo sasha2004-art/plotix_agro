@@ -1,9 +1,7 @@
-
 import uuid
+from datetime import datetime # <-- Добавьте этот импорт
 from sqlalchemy.orm import Session
 import models
-# from schemas import AnalysisResult # Убедитесь, что импорт есть, если он нужен
-
 # --- User CRUD ---
 def get_user_by_email(db: Session, email: str):
     return db.query(models.User).filter(models.User.email == email).first()
@@ -45,4 +43,18 @@ def create_analysis_result(db: Session, field_id: int, analysis_type: str, celer
     db.add(db_analysis)
     db.commit()
     db.refresh(db_analysis)
+    return db_analysis
+
+
+def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, result_data: dict = None) -> models.AnalysisResult | None:
+    """Обновляет статус и результат анализа."""
+    db_analysis = db.query(models.AnalysisResult).filter(models.AnalysisResult.id == analysis_id).first()
+    if db_analysis:
+        db_analysis.status = status
+        if result_data:
+            db_analysis.result_data = result_data
+        if status in ["SUCCESS", "FAILED"]:
+            db_analysis.completed_at = datetime.utcnow()
+        db.commit()
+        db.refresh(db_analysis)
     return db_analysis
