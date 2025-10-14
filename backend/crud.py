@@ -2,7 +2,7 @@
 import uuid
 from sqlalchemy.orm import Session
 import models
-from schemas import AnalysisResult # Убедитесь, что импорт есть, если он нужен
+# from schemas import AnalysisResult # Убедитесь, что импорт есть, если он нужен
 
 # --- User CRUD ---
 def get_user_by_email(db: Session, email: str):
