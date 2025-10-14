@@ -5,9 +5,10 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import mapboxgl from 'mapbox-gl';
-import MapboxDraw from '@mapbox/mapbox-gl-draw'; 
+import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css'; 
+import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
+
 
 const props = defineProps({
   fields: {
@@ -24,11 +25,53 @@ let draw = null;
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
 
+// ++ НАЧАЛО: Стили для исправления ошибки рендеринга
+const drawStyles = [
+    // СТИЛЬ ДЛЯ АКТИВНОГО РИСОВАНИЯ (пунктир)
+    {
+        "id": "gl-draw-line",
+        "type": "line",
+        "filter": ["all", ["==", "$type", "LineString"], ["!=", "mode", "static"]],
+        "layout": { "line-cap": "round", "line-join": "round" },
+        "paint": { "line-color": "#D20C0C", "line-dasharray": [0.2, 2], "line-width": 2 }
+    },
+    // СТИЛЬ ДЛЯ ТОЧЕК (вершин полигона)
+    {
+        "id": "gl-draw-polygon-and-line-vertex-stroke-inactive",
+        "type": "circle",
+        "filter": ["all", ["==", "meta", "vertex"], ["==", "$type", "Point"], ["!=", "mode", "static"]],
+        "paint": { "circle-radius": 5, "circle-color": "#fff" }
+    },
+    {
+        "id": "gl-draw-polygon-and-line-vertex-inactive",
+        "type": "circle",
+        "filter": ["all", ["==", "meta", "vertex"], ["==", "$type", "Point"], ["!=", "mode", "static"]],
+        "paint": { "circle-radius": 3, "circle-color": "#D20C0C" }
+    },
+    // СТИЛЬ ДЛЯ ЗАЛИВКИ ПОЛИГОНА В РЕЖИМЕ РИСОВАНИЯ
+    {
+        "id": "gl-draw-polygon-fill",
+        "type": "fill",
+        "filter": ["all", ["==", "$type", "Polygon"], ["!=", "mode", "static"]],
+        "paint": { "fill-color": "#D20C0C", "fill-outline-color": "#D20C0C", "fill-opacity": 0.1 }
+    },
+    // СТИЛЬ ДЛЯ ОБВОДКИ ПОЛИГОНА В РЕЖИМЕ РИСОВАНИЯ
+    {
+        "id": "gl-draw-polygon-stroke-active",
+        "type": "line",
+        "filter": ["all", ["==", "$type", "Polygon"], ["!=", "mode", "static"]],
+        "layout": { "line-cap": "round", "line-join": "round" },
+        "paint": { "line-color": "#D20C0C", "line-dasharray": [0.2, 2], "line-width": 2 }
+    }
+];
+// -- КОНЕЦ: Стили для исправления ошибки рендеринга
+
+
 onMounted(() => {
   map = new mapboxgl.Map({
     container: mapContainer.value,
     style: 'mapbox://styles/mapbox/satellite-streets-v12',
-    center: [-98.5795, 39.8283], // центр США
+    center: [-98.5795, 39.8283],
     zoom: 3,
   });
 
@@ -39,19 +82,18 @@ onMounted(() => {
       trash: true,
     },
     defaultMode: 'draw_polygon',
+    styles: drawStyles // <-- ДОБАВЛЯЕМ СТИЛИ ЗДЕСЬ
   });
 
   map.addControl(draw, 'top-right');
   map.addControl(new mapboxgl.NavigationControl(), 'top-right');
 
-
   map.on('draw.create', (e) => {
     const geometry = e.features[0].geometry;
     emit('polygon-drawn', geometry);
-    draw.deleteAll(); // Очищаем инструмент рисования
+    draw.deleteAll();
   });
   
-  // Добавляем существующие поля при загрузке карты
   map.on('load', () => {
     drawExistingFields(props.fields);
   });
