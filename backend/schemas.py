@@ -1,6 +1,7 @@
 import json
 from pydantic import BaseModel, EmailStr, ConfigDict, validator
 from typing import Dict, Any
+from uuid import UUID
 
 # ================= USER SCHEMAS =================
 class UserCreate(BaseModel):
@@ -42,3 +43,7 @@ class FieldOut(BaseModel):
 
     # БЫЛО: class Config: orm_mode = True
     model_config = ConfigDict(from_attributes=True) # СТАЛО
+    
+class AnalysisRequestResponse(BaseModel):
+    message: str
+    task_id: UUID # Возвращаем UUID задачи

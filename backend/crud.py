@@ -1,5 +1,8 @@
+
+import uuid
 from sqlalchemy.orm import Session
 import models
+from schemas import AnalysisResult # Убедитесь, что импорт есть, если он нужен
 
 # --- User CRUD ---
 def get_user_by_email(db: Session, email: str):
@@ -30,3 +33,16 @@ def create_field(db: Session, owner_id: int, name: str, geometry: str, area_hect
     db.commit()
     db.refresh(db_field)
     return db_field
+
+def create_analysis_result(db: Session, field_id: int, analysis_type: str, celery_task_id: str) -> models.AnalysisResult:
+    """Создает новую запись для результата анализа."""
+    db_analysis = models.AnalysisResult(
+        field_id=field_id,
+        analysis_type=analysis_type,
+        task_id=celery_task_id,
+        status="PENDING"
+    )
+    db.add(db_analysis)
+    db.commit()
+    db.refresh(db_analysis)
+    return db_analysis

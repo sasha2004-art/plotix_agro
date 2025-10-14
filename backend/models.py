@@ -1,10 +1,14 @@
+# backend/models.py
+
+import uuid
 from sqlalchemy import Column, Integer, String, DateTime, Float, Text, JSON, ForeignKey
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 
-# ИЗМЕНЕНО: убрали точку перед импортом
 from database import Base 
 
 class User(Base):
+    # ... без изменений
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -14,23 +18,25 @@ class User(Base):
     created_at = Column(DateTime, server_default=func.now())
 
 class Field(Base):
+    # ... без изменений
     __tablename__ = "fields"
 
     id = Column(Integer, primary_key=True, index=True)
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     name = Column(String(100), nullable=False)
-    geometry = Column(Text, nullable=False)  # Для PostGIS используем Text, в продакшене GEOMETRY
+    geometry = Column(Text, nullable=False)
     area_hectares = Column(Float, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
 
 class AnalysisResult(Base):
     __tablename__ = "analysis_results"
 
-    id = Column(String, primary_key=True)  # UUID as string
+    # Используем UUID как первичный ключ, как указано в AGENTS.md
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     field_id = Column(Integer, ForeignKey("fields.id"), nullable=False)
-    task_id = Column(String, unique=True, nullable=True)
-    status = Column(String, nullable=False)  # PENDING, PROCESSING, SUCCESS, FAILED
-    analysis_type = Column(String, nullable=False)  # FAST or DETAILED
+    task_id = Column(String, unique=True, nullable=True) # ID задачи из Celery
+    status = Column(String, nullable=False, default='PENDING')
+    analysis_type = Column(String, nullable=False)
     result_data = Column(JSON, nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     completed_at = Column(DateTime, nullable=True)
