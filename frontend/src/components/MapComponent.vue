@@ -20,7 +20,6 @@ const props = defineProps({
   }
 });
 
-// 1. Добавляем 'field-clicked' в список событий
 const emit = defineEmits(['polygon-drawn', 'field-clicked']);
 
 const mapContainer = ref(null);
@@ -78,17 +77,14 @@ onMounted(() => {
         paint: { 'line-color': '#facc15', 'line-width': 4 },
       });
 
-      // 2. Добавляем обработчик клика по слою с полями
       map.on('click', 'user-fields-fill-layer', (e) => {
         if (e.features && e.features.length > 0) {
           const clickedFeature = e.features[0];
           const fieldId = clickedFeature.properties.id;
-          // Генерируем событие с ID кликнутого поля
           emit('field-clicked', fieldId);
         }
       });
 
-      // 3. (UX) Меняем курсор при наведении на поле
       map.on('mouseenter', 'user-fields-fill-layer', () => {
         map.getCanvas().style.cursor = 'pointer';
       });
@@ -110,34 +106,37 @@ const drawExistingFields = (fieldsToDraw) => {
     type: 'FeatureCollection',
     features: fieldsToDraw.map(field => ({
       type: 'Feature',
-      geometry: JSON.parse(field.geometry), // Геометрия приходит как строка JSON
+      // ИСПРАВЛЕНО: Убран JSON.parse()
+      geometry: field.geometry, 
       properties: { id: field.id, name: field.name },
     })),
   };
   map.getSource('user-fields-source').setData(geojson);
 };
 
+// Следим за общим списком полей
 watch(() => props.fields, (newFields, oldFields) => {
   if(map) {
     drawExistingFields(newFields);
+    // При первой загрузке полей - приближаемся к ним
     if (newFields.length > 0 && oldFields.length === 0) {
-      zoomToFeatures(newFields.map(f => ({...f, geometry: JSON.parse(f.geometry)})));
+      // ИСПРАВЛЕНО: Убран map с JSON.parse()
+      zoomToFeatures(newFields);
     }
   }
 }, { deep: true });
 
+// Следим за ID выбранного поля для подсветки
 watch(() => props.selectedFieldId, (newId) => {
   if (!map || !map.getSource('selected-field-source')) return;
 
   const selectedFieldSource = map.getSource('selected-field-source');
   
-  const allFeatures = props.fields.map(f => ({...f, geometry: JSON.parse(f.geometry)}));
-
   if (newId === null) {
     selectedFieldSource.setData({ type: 'FeatureCollection', features: [] });
-    zoomToFeatures(allFeatures);
+    zoomToFeatures(props.fields);
   } else {
-    const selectedField = allFeatures.find(f => f.id === newId);
+    const selectedField = props.fields.find(f => f.id === newId);
     if (selectedField) {
       const feature = { type: 'Feature', geometry: selectedField.geometry, properties: {} };
       selectedFieldSource.setData({ type: 'FeatureCollection', features: [feature] });
