@@ -4,6 +4,8 @@ import LoginView from '../views/LoginView.vue';
 import RegisterView from '../views/RegisterView.vue';
 import DashboardView from '../views/DashboardView.vue';
 import DashboardLayout from '../layouts/DashboardLayout.vue'; // <-- Импортируем лейаут
+import NotFoundView from '../views/NotFoundView.vue'; // <-- Импортируем 404
+import ServerErrorView from '../views/ServerErrorView.vue'; // <-- Импортируем 500
 
 const routes = [
   {
@@ -33,6 +35,17 @@ const routes = [
       },
       // Другие страницы дашборда можно будет добавить сюда
     ],
+  },
+  // --- ДОБАВЛЕННЫЕ МАРШРУТЫ ---
+  {
+    path: '/500',
+    name: 'ServerError',
+    component: ServerErrorView,
+  },
+  { 
+    path: '/:pathMatch(.*)*', // <-- Это "catch-all" роут
+    name: 'NotFound', 
+    component: NotFoundView 
   },
 ];
 
