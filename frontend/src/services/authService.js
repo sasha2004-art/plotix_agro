@@ -1,26 +1,25 @@
 import apiClient from './api';
 
-const API_PREFIX = '/api/v1'; // ПРЕФИКС ДОБАВЛЯЕТСЯ ЗДЕСЬ
+const API_PREFIX = '/api/v1';
 
 export default {
-  register(userData) {
-    return apiClient.post(`${API_PREFIX}/auth/register`, userData);
-  },
-  
-  login(credentials) {
-    const formData = new URLSearchParams();
-    formData.append('username', credentials.email);
-    formData.append('password', credentials.password);
-
-    return apiClient.post(`${API_PREFIX}/auth/login`, formData, {
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-    });
+  getFields() {
+    // ИЗМЕНЕНО: Добавлен слэш
+    return apiClient.get(`${API_PREFIX}/fields/`);
   },
 
-  logout() {
-    localStorage.removeItem('access_token');
-    delete apiClient.defaults.headers.common['Authorization'];
+  createField(fieldData) {
+    // ИЗМЕНЕНО: Добавлен слэш
+    return apiClient.post(`${API_PREFIX}/fields/`, fieldData);
+  },
+
+  updateField(fieldId, fieldData) {
+    // ИЗМЕНЕНО: Добавлен слэш
+    return apiClient.put(`${API_PREFIX}/fields/${fieldId}/`, fieldData);
+  },
+
+  deleteField(fieldId) {
+    // ИЗМЕНЕНО: Добавлен слэш
+    return apiClient.delete(`${API_PREFIX}/fields/${fieldId}/`);
   },
 };

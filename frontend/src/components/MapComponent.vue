@@ -8,12 +8,13 @@ import mapboxgl from 'mapbox-gl';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
+// НОВОЕ: импортируем стили
+import drawStyles from './mapbox-draw-styles';
 
 const props = defineProps({
   fields: { type: Array, default: () => [] },
   selectedFieldId: { type: [Number, String, null], default: null },
   readOnly: { type: Boolean, default: false },
-  // НОВЫЙ PROP: геометрия для редактирования
   editGeometry: { type: Object, default: null },
 });
 
@@ -47,14 +48,14 @@ onMounted(() => {
       zoom: 3,
     });
 
-    // ИНИЦИАЛИЗАЦИЯ MAPBOX DRAW
     draw = new MapboxDraw({
       displayControlsDefault: false,
-      // Покажем кнопки только если нужно
       controls: {
         polygon: !props.readOnly && !props.editGeometry,
         trash: !props.readOnly
-      }
+      },
+      // ИЗМЕНЕНИЕ: Передаем кастомные стили для исправления ошибки
+      styles: drawStyles,
     });
     map.addControl(draw, 'top-right');
 
