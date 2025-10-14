@@ -1,8 +1,9 @@
 import uuid
-from datetime import datetime # <-- Добавьте этот импорт
+from datetime import datetime
 from sqlalchemy.orm import Session
 import models
-# --- User CRUD ---
+
+# --- User CRUD (без изменений) ---
 def get_user_by_email(db: Session, email: str):
     return db.query(models.User).filter(models.User.email == email).first()
 
@@ -13,7 +14,7 @@ def create_user(db: Session, email: str, full_name: str, hashed_password: str):
     db.refresh(db_user)
     return db_user
 
-# --- Field CRUD ---
+# --- Field CRUD (добавлены update и delete) ---
 def get_field_by_id(db: Session, field_id: int):
     return db.query(models.Field).filter(models.Field.id == field_id).first()
 
@@ -32,6 +33,22 @@ def create_field(db: Session, owner_id: int, name: str, geometry: str, area_hect
     db.refresh(db_field)
     return db_field
 
+def update_field(db: Session, field: models.Field, name: str, geometry: str, area_hectares: float) -> models.Field:
+    """Обновляет данные существующего поля."""
+    field.name = name
+    field.geometry = geometry
+    field.area_hectares = area_hectares
+    db.commit()
+    db.refresh(field)
+    return field
+
+def delete_field(db: Session, field: models.Field):
+    """Удаляет поле из базы данных."""
+    db.delete(field)
+    db.commit()
+
+
+# --- Analysis CRUD (без изменений) ---
 def create_analysis_result(db: Session, field_id: int, analysis_type: str, celery_task_id: str) -> models.AnalysisResult:
     """Создает новую запись для результата анализа."""
     db_analysis = models.AnalysisResult(
