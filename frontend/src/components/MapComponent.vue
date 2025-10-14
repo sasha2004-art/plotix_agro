@@ -1,24 +1,31 @@
-<template>
-  <div ref="mapContainer" class="w-full h-full" />
+<template
+  ><div ref="mapContainer" class="w-full h-full" />
 </template>
 
 <script setup>
+// 1. Импортируем nextTick из vue
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import mapboxgl from 'mapbox-gl';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
-// НОВОЕ: импортируем стили
-import drawStyles from './mapbox-draw-styles';
 
 const props = defineProps({
-  fields: { type: Array, default: () => [] },
-  selectedFieldId: { type: [Number, String, null], default: null },
-  readOnly: { type: Boolean, default: false },
-  editGeometry: { type: Object, default: null },
+  fields: {
+    type: Array,
+    default: () => [],
+  },
+  selectedFieldId: {
+    type: [Number, String, null],
+    default: null,
+  },
+  readOnly: {
+    type: Boolean,
+    default: false,
+  },
 });
 
-const emit = defineEmits(['polygon-drawn', 'field-clicked', 'geometry-updated']);
+const emit = defineEmits(['polygon-drawn', 'field-clicked']);
 
 const mapContainer = ref(null);
 let map = null;
@@ -28,14 +35,20 @@ mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
 
 const zoomToFeatures = (features) => {
   if (!map || features.length === 0) return;
+
+  // 2. Оборачиваем всю логику в nextTick
+  // Это гарантирует, что код выполнится ПОСЛЕ того, как DOM обновится.
   nextTick(() => {
+    // Теперь resize() будет вызван на 100% видимом элементе
     map.resize();
+
     const bounds = new mapboxgl.LngLatBounds();
     features.forEach(feature => {
       const coordinates = feature.geometry.coordinates[0];
       coordinates.forEach(coord => bounds.extend(coord));
     });
-    map.fitBounds(bounds, { padding: 80, maxZoom: 15, duration: 0 });
+
+    map.fitBounds(bounds, { padding: 80, maxZoom: 15, duration: 0 }); // padding можно уменьшить, duration убрать для мгновенности
   });
 };
 
@@ -48,52 +61,60 @@ onMounted(() => {
       zoom: 3,
     });
 
-    draw = new MapboxDraw({
-      displayControlsDefault: false,
-      controls: {
-        polygon: !props.readOnly && !props.editGeometry,
-        trash: !props.readOnly
-      },
-      // ИЗМЕНЕНИЕ: Передаем кастомные стили для исправления ошибки
-      styles: drawStyles,
-    });
-    map.addControl(draw, 'top-right');
-
-    map.on('draw.create', (e) => emit('polygon-drawn', e.features[0].geometry));
-    // НОВОЕ СОБЫТИЕ: отслеживаем обновление геометрии
-    map.on('draw.update', (e) => {
-      if (e.features.length > 0) {
-        emit('geometry-updated', e.features[0].geometry);
-      }
-    });
-
+    if (!props.readOnly) {
+      draw = new MapboxDraw({
+        displayControlsDefault: false,
+        controls: {
+          polygon: true,
+          trash: true
+        }
+      });
+      map.addControl(draw, 'top-right');
+      map.on('draw.create', (e) => emit('polygon-drawn', e.features[0].geometry));
+    }
+    
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
 
     map.on('load', () => {
       map.addSource('user-fields-source', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      map.addLayer({ id: 'user-fields-fill-layer', type: 'fill', source: 'user-fields-source', paint: { 'fill-color': '#4ade80', 'fill-opacity': 0.5 } });
-      map.addLayer({ id: 'user-fields-outline-layer', type: 'line', source: 'user-fields-source', paint: { 'line-color': '#16a34a', 'line-width': 2 } });
+      map.addLayer({
+        id: 'user-fields-fill-layer',
+        type: 'fill',
+        source: 'user-fields-source',
+        paint: { 'fill-color': '#4ade80', 'fill-opacity': 0.5 },
+      });
+      map.addLayer({
+        id: 'user-fields-outline-layer',
+        type: 'line',
+        source: 'user-fields-source',
+        paint: { 'line-color': '#16a34a', 'line-width': 2 },
+      });
       map.addSource('selected-field-source', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      map.addLayer({ id: 'selected-field-highlight-layer', type: 'line', source: 'selected-field-source', paint: { 'line-color': '#facc15', 'line-width': 4 } });
+      map.addLayer({
+        id: 'selected-field-highlight-layer',
+        type: 'line',
+        source: 'selected-field-source',
+        paint: { 'line-color': '#facc15', 'line-width': 4 },
+      });
 
       map.on('click', 'user-fields-fill-layer', (e) => {
-        if (e.features?.length > 0) {
-          emit('field-clicked', e.features[0].properties.id);
+        if (e.features && e.features.length > 0) {
+          const clickedFeature = e.features[0];
+          const fieldId = clickedFeature.properties.id;
+          emit('field-clicked', fieldId);
         }
       });
 
-      map.on('mouseenter', 'user-fields-fill-layer', () => { map.getCanvas().style.cursor = 'pointer'; });
-      map.on('mouseleave', 'user-fields-fill-layer', () => { map.getCanvas().style.cursor = ''; });
+      map.on('mouseenter', 'user-fields-fill-layer', () => {
+        map.getCanvas().style.cursor = 'pointer';
+      });
+      map.on('mouseleave', 'user-fields-fill-layer', () => {
+        map.getCanvas().style.cursor = '';
+      });
       
       if (props.fields.length > 0) {
         drawExistingFields(props.fields);
         zoomToFeatures(props.fields);
-      }
-      
-      // НОВАЯ ЛОГИКА: если передана геометрия для редактирования, загружаем ее
-      if (props.editGeometry) {
-        const featureId = draw.add(props.editGeometry)[0];
-        draw.changeMode('direct_select', { featureId });
       }
     });
   }
@@ -123,7 +144,9 @@ watch(() => props.fields, (newFields, oldFields) => {
 
 watch(() => props.selectedFieldId, (newId) => {
   if (!map || !map.getSource('selected-field-source')) return;
+
   const selectedFieldSource = map.getSource('selected-field-source');
+  
   if (newId === null) {
     selectedFieldSource.setData({ type: 'FeatureCollection', features: [] });
     if(!props.readOnly) zoomToFeatures(props.fields);
