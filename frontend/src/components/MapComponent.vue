@@ -1,5 +1,5 @@
 <template>
-  <div ref="mapContainer" class="w-full h-full rounded-lg" />
+  <div ref="mapContainer" class="w-full h-full" />
 </template>
 
 <script setup>
@@ -18,33 +18,43 @@ const props = defineProps({
 
 const emit = defineEmits(['polygon-drawn']);
 
-// Эта ref будет ссылаться на DOM-элемент для карты
 const mapContainer = ref(null);
-
-// Здесь будут храниться экземпляры карты и инструмента рисования
 let map = null;
 let draw = null;
 
-// Устанавливаем токен доступа Mapbox
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
 
-// Пользовательские стили для инструмента рисования
-const drawStyles = [
-    { "id": "gl-draw-line", "type": "line", "filter": ["all", ["==", "$type", "LineString"], ["!=", "mode", "static"]], "layout": { "line-cap": "round", "line-join": "round" }, "paint": { "line-color": "#D20C0C", "line-dasharray": [0.2, 2], "line-width": 2 } },
-    { "id": "gl-draw-polygon-and-line-vertex-stroke-inactive", "type": "circle", "filter": ["all", ["==", "meta", "vertex"], ["==", "$type", "Point"], ["!=", "mode", "static"]], "paint": { "circle-radius": 5, "circle-color": "#fff" } },
-    { "id": "gl-draw-polygon-and-line-vertex-inactive", "type": "circle", "filter": ["all", ["==", "meta", "vertex"], ["==", "$type", "Point"], ["!=", "mode", "static"]], "paint": { "circle-radius": 3, "circle-color": "#D20C0C" } },
-    { "id": "gl-draw-polygon-fill", "type": "fill", "filter": ["all", ["==", "$type", "Polygon"], ["!=", "mode", "static"]], "paint": { "fill-color": "#D20C0C", "fill-outline-color": "#D20C0C", "fill-opacity": 0.1 } },
-    { "id": "gl-draw-polygon-stroke-active", "type": "line", "filter": ["all", ["==", "$type", "Polygon"], ["!=", "mode", "static"]], "layout": { "line-cap": "round", "line-join": "round" }, "paint": { "line-color": "#D20C0C", "line-dasharray": [0.2, 2], "line-width": 2 } }
-];
+// --- НОВАЯ ФУНКЦИЯ: Приближение к полям ---
+const zoomToFields = (fieldsToZoom) => {
+  if (!map || fieldsToZoom.length === 0) return;
 
-// onMounted - единственно правильное место для инициализации карты,
-// так как он гарантирует, что DOM-дерево готово.
+  // Создаем объект границ
+  const bounds = new mapboxgl.LngLatBounds();
+
+  // Расширяем границы, чтобы включить каждое поле
+  fieldsToZoom.forEach(field => {
+    // GeoJSON полигон состоит из массива колец, где первое кольцо - внешняя граница.
+    // Каждое кольцо - это массив точек [lng, lat].
+    const coordinates = field.geometry.coordinates[0];
+    coordinates.forEach(coord => {
+      bounds.extend(coord);
+    });
+  });
+
+  // Применяем границы к карте
+  map.fitBounds(bounds, {
+    padding: 100, // Отступ в пикселях, чтобы поля не прилипали к краям
+    maxZoom: 15,   // Максимальный уровень приближения
+    duration: 1000 // Длительность анимации в мс
+  });
+};
+
 onMounted(() => {
   if (mapContainer.value) {
     map = new mapboxgl.Map({
-      container: mapContainer.value, // Теперь это гарантированно HTMLElement
+      container: mapContainer.value,
       style: 'mapbox://styles/mapbox/satellite-streets-v12',
-      center: [-98.5795, 39.8283],
+      center: [-98.5795, 39.8283], // Начальный центр, будет изменен
       zoom: 3,
     });
 
@@ -52,7 +62,6 @@ onMounted(() => {
       displayControlsDefault: false,
       controls: { polygon: true, trash: true },
       defaultMode: 'draw_polygon',
-      styles: drawStyles
     });
 
     map.addControl(draw, 'top-right');
@@ -62,45 +71,37 @@ onMounted(() => {
       emit('polygon-drawn', e.features[0].geometry);
       draw.deleteAll();
     });
-
-    // Ждем полной загрузки стилей карты, прежде чем добавлять слои
+    
     map.on('load', () => {
-      // Добавляем пустой источник данных для наших полей
       map.addSource('user-fields-source', {
         type: 'geojson',
-        data: {
-          type: 'FeatureCollection',
-          features: []
-        }
+        data: { type: 'FeatureCollection', features: [] }
       });
-
-      // Добавляем слои для визуализации данных из источника
       map.addLayer({
         id: 'user-fields-fill-layer',
         type: 'fill',
         source: 'user-fields-source',
-        paint: { 'fill-color': '#088', 'fill-opacity': 0.4 },
+        paint: { 'fill-color': '#4ade80', 'fill-opacity': 0.5 },
       });
       map.addLayer({
         id: 'user-fields-outline-layer',
         type: 'line',
         source: 'user-fields-source',
-        paint: { 'line-color': '#000', 'line-width': 2 },
+        paint: { 'line-color': '#16a34a', 'line-width': 2 },
       });
 
-      // Делаем первичную отрисовку полей.
-      // props.fields к этому моменту уже могут содержать данные.
-      drawExistingFields(props.fields);
+      // Если поля уже были загружены к моменту инициализации карты,
+      // сразу отрисовываем и приближаемся к ним.
+      if (props.fields.length > 0) {
+        drawExistingFields(props.fields);
+        zoomToFields(props.fields);
+      }
     });
   }
 });
 
-// Функция для обновления данных на карте
 const drawExistingFields = (fieldsToDraw) => {
-  // Защита: выполняем только если карта и источник данных уже созданы
-  if (!map || !map.getSource('user-fields-source')) {
-    return;
-  }
+  if (!map || !map.getSource('user-fields-source')) return;
 
   const geojson = {
     type: 'FeatureCollection',
@@ -111,33 +112,22 @@ const drawExistingFields = (fieldsToDraw) => {
     })),
   };
 
-  // Эффективно обновляем данные существующего источника
   map.getSource('user-fields-source').setData(geojson);
 };
 
-// Этот watcher теперь просто реагирует на изменение props
-watch(() => props.fields, (newFields) => {
-  // Он просто вызывает функцию отрисовки. Защита от ошибок находится внутри.
+// --- ОБНОВЛЕННЫЙ WATCHER ---
+watch(() => props.fields, (newFields, oldFields) => {
   drawExistingFields(newFields);
-}, {
-  deep: true // Важно для отслеживания изменений в массиве объектов
-});
+  
+  // Приближаемся к полям только если это первая загрузка данных (oldFields был пуст)
+  if (newFields.length > 0 && oldFields.length === 0) {
+    zoomToFields(newFields);
+  }
+}, { deep: true });
 
-// Очищаем ресурсы карты при уничтожении компонента
 onUnmounted(() => {
   if (map) {
     map.remove();
   }
 });
 </script>
-
-<style>
-/* Стили для кнопок можно оставить без изменений */
-.mapboxgl-ctrl-group:not(:empty) {
-    box-shadow: 0 0 0 2px rgba(0,0,0,.1);
-}
-.mapboxgl-ctrl-group button {
-    width: 30px;
-    height: 30px;
-}
-</style>
