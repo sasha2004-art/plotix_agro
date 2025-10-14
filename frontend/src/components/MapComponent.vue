@@ -18,7 +18,6 @@ const props = defineProps({
     type: [Number, String, null],
     default: null,
   },
-  // Новое свойство для управления режимом "только для чтения"
   readOnly: {
     type: Boolean,
     default: false,
@@ -35,6 +34,11 @@ mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
 
 const zoomToFeatures = (features) => {
   if (!map || features.length === 0) return;
+
+  // ===== ГЛАВНОЕ ИЗМЕНЕНИЕ ЗДЕСЬ =====
+  // Принудительно обновляем размер карты. Это решает проблему
+  // инициализации карты внутри модального окна.
+  map.resize();
 
   const bounds = new mapboxgl.LngLatBounds();
   features.forEach(feature => {
@@ -54,8 +58,6 @@ onMounted(() => {
       zoom: 3,
     });
 
-    // --- УСЛОВИЕ ДЛЯ ДОБАВЛЕНИЯ ИНСТРУМЕНТОВ РИСОВАНИЯ ---
-    // Кнопки "Полигон" и "Удалить" добавляются только если карта НЕ в режиме readOnly
     if (!props.readOnly) {
       draw = new MapboxDraw({
         displayControlsDefault: false,
@@ -65,11 +67,9 @@ onMounted(() => {
         }
       });
       map.addControl(draw, 'top-right');
-      // Слушаем событие создания полигона только если есть инструменты
       map.on('draw.create', (e) => emit('polygon-drawn', e.features[0].geometry));
     }
     
-    // Кнопки навигации (+/-) добавляются всегда
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
 
     map.on('load', () => {
@@ -109,6 +109,7 @@ onMounted(() => {
         map.getCanvas().style.cursor = '';
       });
       
+      // Логика отрисовки и зума при монтировании
       if (props.fields.length > 0) {
         drawExistingFields(props.fields);
         zoomToFeatures(props.fields);
@@ -130,15 +131,20 @@ const drawExistingFields = (fieldsToDraw) => {
   map.getSource('user-fields-source').setData(geojson);
 };
 
+// Следим за изменением полей, чтобы обновлять карту
 watch(() => props.fields, (newFields, oldFields) => {
-  if (map) {
+  // Проверяем, что map уже создан и что oldFields вообще существует
+  if (map && oldFields) {
     drawExistingFields(newFields);
+    // Условие oldFields.length === 0 гарантирует, что мы приближаем вид
+    // только при первой загрузке полей для этого экземпляра карты.
     if (newFields.length > 0 && oldFields.length === 0) {
       zoomToFeatures(newFields);
     }
   }
 }, { deep: true });
 
+// Следим за подсветкой выбранного поля
 watch(() => props.selectedFieldId, (newId) => {
   if (!map || !map.getSource('selected-field-source')) return;
 
@@ -146,7 +152,8 @@ watch(() => props.selectedFieldId, (newId) => {
   
   if (newId === null) {
     selectedFieldSource.setData({ type: 'FeatureCollection', features: [] });
-    zoomToFeatures(props.fields);
+    // Не нужно отдалять, если это карта в модалке
+    if(!props.readOnly) zoomToFeatures(props.fields);
   } else {
     const selectedField = props.fields.find(f => f.id === newId);
     if (selectedField) {
