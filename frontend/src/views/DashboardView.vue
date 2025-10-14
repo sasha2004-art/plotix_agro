@@ -45,7 +45,7 @@
 
        <main class="flex-1 h-full min-h-[300px] lg:min-h-0 rounded-lg overflow-hidden relative">
       <div v-if="isCreationMode" class="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-background/80 text-foreground px-4 py-2 rounded-full shadow-lg animate-pulse">
-        <p>Выделите ваше поле на карте, используя инструмент "Полигон".</p>
+        <p>Выделите ваше поле на карте, используя инструмент "Полигон"(p).</p>
       </div>
       <!-- 1. Добавляем обработчик события @field-clicked -->
       <MapComponent 
