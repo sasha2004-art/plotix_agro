@@ -1,14 +1,13 @@
 import axios from 'axios';
 
 const apiClient = axios.create({
-  // Убираем /api/v1 отсюда, чтобы избежать дублирования
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000', 
+  // УБИРАЕМ /api/v1 ИЗ БАЗОВОГО URL
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000',
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Перехватчик для добавления токена авторизации к каждому запросу
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('access_token');

@@ -1,5 +1,5 @@
 import json
-from pydantic import BaseModel, EmailStr, validator
+from pydantic import BaseModel, EmailStr, ConfigDict, validator
 from typing import Dict, Any
 
 # ================= USER SCHEMAS =================
@@ -12,9 +12,10 @@ class UserOut(BaseModel):
     id: int
     full_name: str
     email: EmailStr
+    
+    # БЫЛО: class Config: orm_mode = True
+    model_config = ConfigDict(from_attributes=True) # СТАЛО
 
-    class Config:
-        orm_mode = True
 
 # ================= TOKEN SCHEMAS =================
 class Token(BaseModel):
@@ -24,13 +25,13 @@ class Token(BaseModel):
 # ================= FIELD SCHEMAS =================
 class FieldCreate(BaseModel):
     name: str
-    geometry: Dict[str, Any] # Ожидаем GeoJSON-совместимый объект
+    geometry: Dict[str, Any]
 
 class FieldOut(BaseModel):
     id: int
     owner_id: int
     name: str
-    geometry: Dict[str, Any] # Будем отдавать объект, а не строку
+    geometry: Dict[str, Any]
     area_hectares: float
 
     @validator('geometry', pre=True)
@@ -39,5 +40,5 @@ class FieldOut(BaseModel):
             return json.loads(v)
         return v
 
-    class Config:
-        orm_mode = True
+    # БЫЛО: class Config: orm_mode = True
+    model_config = ConfigDict(from_attributes=True) # СТАЛО

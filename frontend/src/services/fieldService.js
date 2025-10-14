@@ -1,20 +1,15 @@
 import apiClient from './api';
 
-const API_PREFIX = '/api/v1';
+const API_PREFIX = '/api/v1'; // Определяем префикс здесь
 
 export default {
-  /**
-   * Получает все поля текущего пользователя
-   */
   getFields() {
+    // Добавляем префикс к каждому вызову
     return apiClient.get(`${API_PREFIX}/fields/`);
   },
 
-  /**
-   * Создает новое поле
-   * @param {Object} fieldData - Данные поля { name: String, geometry: Object }
-   */
   createField(fieldData) {
+    // Добавляем префикс к каждому вызову
     return apiClient.post(`${API_PREFIX}/fields/`, fieldData);
   },
 };
