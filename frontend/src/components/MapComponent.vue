@@ -17,7 +17,12 @@ const props = defineProps({
   selectedFieldId: {
     type: [Number, String, null],
     default: null,
-  }
+  },
+  // Новое свойство для управления режимом "только для чтения"
+  readOnly: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(['polygon-drawn', 'field-clicked']);
@@ -33,8 +38,7 @@ const zoomToFeatures = (features) => {
 
   const bounds = new mapboxgl.LngLatBounds();
   features.forEach(feature => {
-    // Геометрия GeoJSON полигона - это массив массивов координат
-    const coordinates = feature.geometry.coordinates[0]; 
+    const coordinates = feature.geometry.coordinates[0];
     coordinates.forEach(coord => bounds.extend(coord));
   });
 
@@ -50,10 +54,23 @@ onMounted(() => {
       zoom: 3,
     });
 
-    draw = new MapboxDraw({ displayControlsDefault: false, controls: { polygon: true, trash: true }});
-    map.addControl(draw, 'top-right');
+    // --- УСЛОВИЕ ДЛЯ ДОБАВЛЕНИЯ ИНСТРУМЕНТОВ РИСОВАНИЯ ---
+    // Кнопки "Полигон" и "Удалить" добавляются только если карта НЕ в режиме readOnly
+    if (!props.readOnly) {
+      draw = new MapboxDraw({
+        displayControlsDefault: false,
+        controls: {
+          polygon: true,
+          trash: true
+        }
+      });
+      map.addControl(draw, 'top-right');
+      // Слушаем событие создания полигона только если есть инструменты
+      map.on('draw.create', (e) => emit('polygon-drawn', e.features[0].geometry));
+    }
+    
+    // Кнопки навигации (+/-) добавляются всегда
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
-    map.on('draw.create', (e) => emit('polygon-drawn', e.features[0].geometry));
 
     map.on('load', () => {
       map.addSource('user-fields-source', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -106,27 +123,22 @@ const drawExistingFields = (fieldsToDraw) => {
     type: 'FeatureCollection',
     features: fieldsToDraw.map(field => ({
       type: 'Feature',
-      // ИСПРАВЛЕНО: Убран JSON.parse()
-      geometry: field.geometry, 
+      geometry: field.geometry,
       properties: { id: field.id, name: field.name },
     })),
   };
   map.getSource('user-fields-source').setData(geojson);
 };
 
-// Следим за общим списком полей
 watch(() => props.fields, (newFields, oldFields) => {
-  if(map) {
+  if (map) {
     drawExistingFields(newFields);
-    // При первой загрузке полей - приближаемся к ним
     if (newFields.length > 0 && oldFields.length === 0) {
-      // ИСПРАВЛЕНО: Убран map с JSON.parse()
       zoomToFeatures(newFields);
     }
   }
 }, { deep: true });
 
-// Следим за ID выбранного поля для подсветки
 watch(() => props.selectedFieldId, (newId) => {
   if (!map || !map.getSource('selected-field-source')) return;
 
