@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const apiClient = axios.create({
-  // УБИРАЕМ /api/v1 ИЗ БАЗОВОГО URL
+  // УБЕДИТЕСЬ, ЧТО ЗДЕСЬ НЕТ /api/v1
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000',
   headers: {
     'Content-Type': 'application/json',

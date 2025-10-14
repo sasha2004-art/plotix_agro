@@ -1,10 +1,9 @@
 import apiClient from './api';
 
-const API_PREFIX = '/api/v1'; // Определяем префикс здесь
+const API_PREFIX = '/api/v1'; // ПРЕФИКС ДОБАВЛЯЕТСЯ ЗДЕСЬ
 
 export default {
   register(userData) {
-    // Добавляем префикс к каждому вызову
     return apiClient.post(`${API_PREFIX}/auth/register`, userData);
   },
   
