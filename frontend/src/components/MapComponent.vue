@@ -20,7 +20,8 @@ const props = defineProps({
   }
 });
 
-const emit = defineEmits(['polygon-drawn']);
+// 1. Добавляем 'field-clicked' в список событий
+const emit = defineEmits(['polygon-drawn', 'field-clicked']);
 
 const mapContainer = ref(null);
 let map = null;
@@ -33,7 +34,8 @@ const zoomToFeatures = (features) => {
 
   const bounds = new mapboxgl.LngLatBounds();
   features.forEach(feature => {
-    const coordinates = feature.geometry.coordinates[0];
+    // Геометрия GeoJSON полигона - это массив массивов координат
+    const coordinates = feature.geometry.coordinates[0]; 
     coordinates.forEach(coord => bounds.extend(coord));
   });
 
@@ -55,30 +57,43 @@ onMounted(() => {
     map.on('draw.create', (e) => emit('polygon-drawn', e.features[0].geometry));
 
     map.on('load', () => {
-      // Источник для всех полей
       map.addSource('user-fields-source', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      // Слой для заливки всех полей
       map.addLayer({
         id: 'user-fields-fill-layer',
         type: 'fill',
         source: 'user-fields-source',
         paint: { 'fill-color': '#4ade80', 'fill-opacity': 0.5 },
       });
-      // Слой для обводки всех полей
       map.addLayer({
         id: 'user-fields-outline-layer',
         type: 'line',
         source: 'user-fields-source',
         paint: { 'line-color': '#16a34a', 'line-width': 2 },
       });
-      
-      // --- НОВОЕ: Источник и слой для ПОДСВЕТКИ выбранного поля ---
       map.addSource('selected-field-source', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({
         id: 'selected-field-highlight-layer',
         type: 'line',
         source: 'selected-field-source',
-        paint: { 'line-color': '#facc15', 'line-width': 4 }, // Яркая желтая обводка
+        paint: { 'line-color': '#facc15', 'line-width': 4 },
+      });
+
+      // 2. Добавляем обработчик клика по слою с полями
+      map.on('click', 'user-fields-fill-layer', (e) => {
+        if (e.features && e.features.length > 0) {
+          const clickedFeature = e.features[0];
+          const fieldId = clickedFeature.properties.id;
+          // Генерируем событие с ID кликнутого поля
+          emit('field-clicked', fieldId);
+        }
+      });
+
+      // 3. (UX) Меняем курсор при наведении на поле
+      map.on('mouseenter', 'user-fields-fill-layer', () => {
+        map.getCanvas().style.cursor = 'pointer';
+      });
+      map.on('mouseleave', 'user-fields-fill-layer', () => {
+        map.getCanvas().style.cursor = '';
       });
       
       if (props.fields.length > 0) {
@@ -95,41 +110,37 @@ const drawExistingFields = (fieldsToDraw) => {
     type: 'FeatureCollection',
     features: fieldsToDraw.map(field => ({
       type: 'Feature',
-      geometry: field.geometry,
+      geometry: JSON.parse(field.geometry), // Геометрия приходит как строка JSON
       properties: { id: field.id, name: field.name },
     })),
   };
   map.getSource('user-fields-source').setData(geojson);
 };
 
-// --- WATCH'ЕРЫ ДЛЯ РЕАКТИВНОСТИ ---
-
-// Следим за общим списком полей (как и раньше)
 watch(() => props.fields, (newFields, oldFields) => {
-  drawExistingFields(newFields);
-  if (newFields.length > 0 && oldFields.length === 0) {
-    zoomToFeatures(newFields);
+  if(map) {
+    drawExistingFields(newFields);
+    if (newFields.length > 0 && oldFields.length === 0) {
+      zoomToFeatures(newFields.map(f => ({...f, geometry: JSON.parse(f.geometry)})));
+    }
   }
 }, { deep: true });
 
-// --- НОВОЕ: Следим за ID выбранного поля ---
 watch(() => props.selectedFieldId, (newId) => {
   if (!map || !map.getSource('selected-field-source')) return;
 
   const selectedFieldSource = map.getSource('selected-field-source');
   
+  const allFeatures = props.fields.map(f => ({...f, geometry: JSON.parse(f.geometry)}));
+
   if (newId === null) {
-    // Если выбор снят, очищаем источник подсветки и отдаляемся ко всем полям
     selectedFieldSource.setData({ type: 'FeatureCollection', features: [] });
-    zoomToFeatures(props.fields);
+    zoomToFeatures(allFeatures);
   } else {
-    // Если поле выбрано, находим его
-    const selectedField = props.fields.find(f => f.id === newId);
+    const selectedField = allFeatures.find(f => f.id === newId);
     if (selectedField) {
       const feature = { type: 'Feature', geometry: selectedField.geometry, properties: {} };
-      // Обновляем источник подсветки
       selectedFieldSource.setData({ type: 'FeatureCollection', features: [feature] });
-      // Приближаемся к нему
       zoomToFeatures([selectedField]);
     }
   }
