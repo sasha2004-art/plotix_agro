@@ -83,18 +83,19 @@
       v-if="selectedFieldForModal"
       v-model:open="isModalOpen"
       :field="selectedFieldForModal"
+      @analysis-complete="fetchFields"
     />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from "vue"; // <-- Добавляем onUnmounted и watch
+import { ref, onMounted, onUnmounted, watch } from "vue";
 import MapComponent from "@/components/MapComponent.vue";
 import FieldCard from "@/components/FieldCard.vue";
 import FieldCardSkeleton from "@/components/FieldCardSkeleton.vue";
 import FieldDetailModal from "@/components/FieldDetailModal.vue";
 import fieldService from "@/services/fieldService";
-import websocketService from "@/services/websocketService"; // <-- Импортируем сервис
+import websocketService from "@/services/websocketService";
 import Button from "@/components/ui/Button.vue";
 import Input from "@/components/ui/Input.vue";
 import Label from "@/components/ui/Label.vue";
@@ -186,27 +187,15 @@ onUnmounted(() => {
   websocketService.disconnect();
 });
 
-// Следим за последним сообщением от WebSocket
 watch(websocketService.lastMessage, (newMessage) => {
   if (!newMessage) return;
-
-  const { event, field_id, status, result } = newMessage;
-
-  if (event === "fast_analysis_complete" && status === "SUCCESS") {
-    const field = fields.value.find((f) => f.id === field_id);
-    if (field) {
-      console.log(
-        `%cАнализ для поля "${field.name}" завершен!`,
-        "color: lightgreen; font-weight: bold;"
-      );
-      console.log("Результат:", result);
-      // Здесь можно будет обновить состояние карточки поля или показать уведомление
-    }
-  } else if (status === "FAILED") {
-    const field = fields.value.find((f) => f.id === field_id);
-     if (field) {
-       console.error(`Анализ для поля "${field.name}" не удался.`, result.error);
-     }
+  
+  const { event } = newMessage;
+  
+  // Если пришло сообщение о завершении любого анализа,
+  // просто перезапрашиваем список полей, чтобы обновить статусы на карточках.
+  if (event === "detailed_analysis_complete" || event === "fast_analysis_complete") {
+     fetchFields();
   }
 });
 </script>

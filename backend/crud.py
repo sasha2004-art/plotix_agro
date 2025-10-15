@@ -16,8 +16,6 @@ def create_user(db: Session, email: str, full_name: str, hashed_password: str):
 
 # --- Field CRUD ---
 def get_field_by_id(db: Session, field_id: int):
-    # Добавим .options(joinedload(models.Field.owner)) для оптимизации, 
-    # если понадобится доступ к пользователю, но пока это не нужно.
     return db.query(models.Field).filter(models.Field.id == field_id).first()
 
 def get_fields_by_owner(db: Session, owner_id: int):
@@ -59,13 +57,10 @@ def update_celery_task_id(db: Session, analysis_id: uuid.UUID, celery_task_id: s
 def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, result_data: dict = None) -> models.AnalysisResult | None:
     """Обновляет статус и результат анализа."""
     
-    # ИЗМЕНЕНИЕ: Убираем .options(joinedload(...)) и выполняем запрос в два шага.
-    # Это позволяет избежать ошибки "FOR UPDATE cannot be applied..." в PostgreSQL.
-
-    # Шаг 1: Найти и заблокировать только строку analysis_results.
     db_analysis = (
         db.query(models.AnalysisResult)
         .filter(models.AnalysisResult.id == analysis_id)
+        .options(joinedload(models.AnalysisResult.field)) # Загружаем связанное поле
         .with_for_update()
         .first()
     )
@@ -76,12 +71,21 @@ def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, res
             db_analysis.result_data = result_data
         if status in ["SUCCESS", "FAILED"]:
             db_analysis.completed_at = datetime.utcnow()
-        
-        # Шаг 2: Коммитим изменения. После этого блокировка снимается.
+
+        # --- НАЧАЛО ИЗМЕНЕНИЙ ---
+        # Если анализ ДЕТАЛЬНЫЙ и УСПЕШНЫЙ, обновляем статус на самом поле
+        if (
+            status == "SUCCESS" 
+            and db_analysis.analysis_type == "DETAILED" 
+            and result_data 
+            and 'health_status' in result_data
+        ):
+            # db_analysis.field уже загружен благодаря joinedload
+            if db_analysis.field:
+                db_analysis.field.last_health_status = result_data['health_status']
+        # --- КОНЕЦ ИЗМЕНЕНИЙ ---
+
         db.commit()
-        
-        # Шаг 3: Обновляем объект в сессии, чтобы подгрузить связанные данные (если они понадобятся).
-        # Теперь, когда мы обратимся к db_analysis.field, SQLAlchemy сделает отдельный SELECT.
         db.refresh(db_analysis) 
 
     return db_analysis

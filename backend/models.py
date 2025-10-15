@@ -1,9 +1,9 @@
 # backend/models.py
 
 import uuid
-from sqlalchemy import Column, Integer, String, DateTime, Float, Text, JSON, ForeignKey
+# 1. Импортируем Boolean
+from sqlalchemy import Column, Integer, String, DateTime, Float, Text, JSON, ForeignKey, Boolean
 from sqlalchemy.dialects.postgresql import UUID
-# 1. Импортируем relationship
 from sqlalchemy.orm import relationship 
 from sqlalchemy.sql import func
 
@@ -18,7 +18,6 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
 
-    # Добавляем связь: один пользователь может иметь много полей
     fields = relationship("Field", back_populates="owner")
 
 class Field(Base):
@@ -30,11 +29,13 @@ class Field(Base):
     geometry = Column(Text, nullable=False)
     area_hectares = Column(Float, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
+    
+    # 2. Добавляем новые колонки согласно AGENTS.md
+    monitoring_enabled = Column(Boolean, default=False, nullable=False)
+    last_health_status = Column(String, nullable=True)
 
-    # 2. Добавляем связи
-    # Связь с владельцем (User)
+
     owner = relationship("User", back_populates="fields")
-    # Связь с результатами анализа (одно поле может иметь много анализов)
     analysis_results = relationship("AnalysisResult", back_populates="field")
 
 class AnalysisResult(Base):
@@ -49,5 +50,4 @@ class AnalysisResult(Base):
     created_at = Column(DateTime, server_default=func.now())
     completed_at = Column(DateTime, nullable=True)
 
-    # 3. Добавляем связь с полем (Field)
     field = relationship("Field", back_populates="analysis_results")

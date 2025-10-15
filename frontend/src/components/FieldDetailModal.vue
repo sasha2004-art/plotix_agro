@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
 import { Icon } from '@iconify/vue';
 import {
   Dialog,
@@ -15,6 +15,7 @@ import AccordionTrigger from '@/components/ui/AccordionTrigger.vue';
 import Button from '@/components/ui/Button.vue';
 import Badge from '@/components/ui/Badge.vue';
 import MapComponent from '@/components/MapComponent.vue';
+import HistogramChart from '@/components/HistogramChart.vue'; // <-- Импорт компонента графика
 import analysisService from '@/services/analysisService';
 import fieldService from '@/services/fieldService';
 import websocketService from '@/services/websocketService';
@@ -24,48 +25,65 @@ const props = defineProps({
   open: { type: Boolean, required: true },
 });
 
-const emit = defineEmits(['update:open']);
+const emit = defineEmits(['update:open', 'analysis-complete']); // <-- Добавляем emit
 
 // --- Состояния ---
-const analysisState = ref('idle');
-const analysisResult = ref(null);
-const analysisError = ref(null);
-const currentAnalysisTaskId = ref(null);
+const detailedAnalysisState = ref('idle'); // 'idle', 'pending', 'success', 'error'
+const detailedAnalysisResult = ref(null);
+const detailedAnalysisError = ref(null);
+const currentDetailedTaskId = ref(null);
 const analysisHistory = ref([]);
 const isHistoryLoading = ref(false);
-const activeAccordionItem = ref('item-1');
-const activeMapLayers = ref([]); // <-- НОВОЕ СОСТОЯНИЕ ДЛЯ СЛОЕВ КАРТЫ
+const activeAccordionItem = ref('item-detailed');
+const activeChart = ref('ndvi'); // ndvi, evi, ndwi, vari
+
+// --- Вычисляемые свойства ---
+const statusInfo = computed(() => {
+  const status = detailedAnalysisResult.value?.health_status;
+  switch (status) {
+    case 'GOOD':
+      return { text: 'Здоровое', variant: 'default', class: 'bg-green-600 hover:bg-green-700' };
+    case 'NEEDS_ATTENTION':
+      return { text: 'Требует внимания', variant: 'default', class: 'bg-yellow-500 hover:bg-yellow-600' };
+    case 'POOR':
+      return { text: 'Критическое', variant: 'destructive' };
+    default:
+      return { text: 'Нет данных', variant: 'secondary' };
+  }
+});
+
+const chartData = computed(() => {
+  return detailedAnalysisResult.value?.charts?.[`${activeChart.value}_histogram`] || [];
+});
+
+const chartConfig = computed(() => {
+  switch (activeChart.value) {
+    case 'ndvi': return { label: 'NDVI', color: '#16a34a' }; // green-600
+    case 'evi': return { label: 'EVI', color: '#65a30d' };  // lime-600
+    case 'ndwi': return { label: 'NDWI', color: '#0284c7' }; // sky-600
+    case 'vari': return { label: 'VARI', color: '#ca8a04' }; // yellow-600
+    default: return { label: 'Данные', color: '#cccccc' };
+  }
+});
 
 // --- Функции ---
-const resetAnalysisState = (keepResult = false) => {
-  analysisState.value = keepResult ? 'success' : 'idle';
-  currentAnalysisTaskId.value = null;
-  analysisError.value = null;
-  if (!keepResult) {
-    analysisResult.value = null;
-    activeMapLayers.value = []; // <-- Сбрасываем слои карты
-  }
+const resetDetailedAnalysisState = () => {
+  detailedAnalysisState.value = 'idle';
+  detailedAnalysisResult.value = null;
+  detailedAnalysisError.value = null;
+  currentDetailedTaskId.value = null;
 };
 
 const formatDate = (isoString) => {
-  if (!isoString) return 'В процессе...';
-  const date = new Date(isoString);
-  return date.toLocaleString('ru-RU', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  });
+  if (!isoString) return '...';
+  return new Date(isoString).toLocaleString('ru-RU');
 };
 
 const fetchHistory = async () => {
   if (!props.field?.id) return;
   isHistoryLoading.value = true;
   try {
-    const response = await fieldService.getAnalysisHistory(props.field.id);
-    analysisHistory.value = response.data;
+    analysisHistory.value = (await fieldService.getAnalysisHistory(props.field.id)).data;
   } catch (error) {
     console.error("Не удалось загрузить историю анализов:", error);
   } finally {
@@ -73,220 +91,147 @@ const fetchHistory = async () => {
   }
 };
 
-const startInitialAnalysis = async () => {
+const startDetailedAnalysis = async () => {
   if (!props.field) return;
-  resetAnalysisState();
-  analysisState.value = 'pending_initial';
+  resetDetailedAnalysisState();
+  detailedAnalysisState.value = 'pending';
   try {
-    const response = await analysisService.startFastAnalysis(props.field.id, 14);
-    currentAnalysisTaskId.value = response.data.task_id;
+    const response = await analysisService.startDetailedAnalysis(props.field.id);
+    currentDetailedTaskId.value = response.data.task_id;
   } catch (error) {
-    console.error("Ошибка сети при запуске анализа:", error);
-    analysisError.value = "Ошибка сети при запуске анализа.";
-    analysisState.value = 'error';
-  }
-};
-
-const startExtendedAnalysis = async () => {
-  if (!props.field) return;
-  analysisState.value = 'pending_extended';
-  try {
-    const response = await analysisService.startFastAnalysis(props.field.id, 90);
-    currentAnalysisTaskId.value = response.data.task_id;
-  } catch (error) {
-    console.error("Ошибка сети при запуске расширенного анализа:", error);
-    analysisError.value = "Ошибка сети при запуске расширенного анализа.";
-    analysisState.value = 'error';
+    detailedAnalysisError.value = "Ошибка сети при запуске анализа.";
+    detailedAnalysisState.value = 'error';
   }
 };
 
 // --- Watchers ---
 watch(() => props.open, (isOpen) => {
   if (isOpen) {
-    resetAnalysisState();
+    resetDetailedAnalysisState();
     fetchHistory();
-    activeAccordionItem.value = 'item-1';
+    activeAccordionItem.value = 'item-detailed';
   }
 });
 
 watch(websocketService.lastMessage, (newMessage) => {
   if (!newMessage) return;
-
-  if (newMessage.field_id === props.field?.id) {
-    fetchHistory();
-  }
   
-  if (!currentAnalysisTaskId.value || newMessage.task_id !== currentAnalysisTaskId.value) return;
-
-  if (newMessage.status === 'SUCCESS') {
-    const result = newMessage.result;
-    if (result.status === 'found') {
-      analysisResult.value = result;
-      analysisState.value = 'success';
-      // <-- ОБНОВЛЯЕМ СЛОЙ КАРТЫ ПРИ УСПЕХЕ
-      activeMapLayers.value = [{
-        id: `analysis-layer-${newMessage.task_id}`,
-        type: 'image',
-        url: result.image_thumbnail,
-        geometry: props.field.geometry,
-      }];
-    } else if (result.status === 'not_found') {
-      if (analysisState.value === 'pending_extended') {
-        analysisError.value = "К сожалению, даже за 3 месяца подходящих снимков не найдено.";
-        analysisState.value = 'error';
-      } else {
-        analysisState.value = 'confirm_extended';
-      }
+  if (newMessage.event === "detailed_analysis_complete" && newMessage.task_id === currentDetailedTaskId.value) {
+    if (newMessage.status === 'SUCCESS') {
+      detailedAnalysisResult.value = newMessage.result;
+      detailedAnalysisState.value = 'success';
+      fetchHistory(); // Обновляем историю
+      emit('analysis-complete'); // Сообщаем родителю, что надо обновить список полей
+    } else {
+      detailedAnalysisError.value = newMessage.result?.error || 'Произошла ошибка в воркере.';
+      detailedAnalysisState.value = 'error';
     }
-  } else {
-    analysisError.value = newMessage.result?.error || 'Произошла ошибка в воркере.';
-    analysisState.value = 'error';
+  } else if (newMessage.field_id === props.field?.id) {
+      fetchHistory(); // Обновляем историю, если пришел апдейт по этому полю
   }
 });
 
-// --- Обработчики UI ---
-const handleClose = () => {
-  emit('update:open', false);
-};
-
-const showHistoryResult = (historyItem) => {
-  if (historyItem.status === 'SUCCESS' && historyItem.result_data?.status === 'found') {
-    resetAnalysisState(true); 
-    analysisResult.value = historyItem.result_data;
-    // <-- ОБНОВЛЯЕМ СЛОЙ КАРТЫ ПРИ ПРОСМОТРЕ ИСТОРИИ
-    activeMapLayers.value = [{
-      id: `analysis-layer-${historyItem.id}`,
-      type: 'image',
-      url: historyItem.result_data.image_thumbnail,
-      geometry: props.field.geometry,
-    }];
-    activeAccordionItem.value = 'item-1';
-  }
-};
 </script>
 
 <template>
-  <Dialog :open="open" @update:open="handleClose">
+  <Dialog :open="open" @update:open="$emit('update:open', $event)">
     <DialogContent class="max-w-4xl h-[90vh] flex flex-col">
       <DialogHeader>
         <DialogTitle class="text-2xl">{{ field.name }}</DialogTitle>
-        <DialogDescription>
-          {{ field.area_hectares.toFixed(2) }} га.
-        </DialogDescription>
+        <DialogDescription>{{ field.area_hectares.toFixed(2) }} га.</DialogDescription>
       </DialogHeader>
 
-      <div class="flex-grow overflow-y-auto pr-4">
+      <div class="flex-grow overflow-y-auto pr-4 space-y-4">
         <Accordion type="single" collapsible class="w-full" v-model="activeAccordionItem">
           
-          <AccordionItem value="item-1">
-            <AccordionTrigger>Быстрый анализ</AccordionTrigger>
-            <AccordionContent class="space-y-4">
+          <AccordionItem value="item-detailed">
+            <AccordionTrigger class="text-lg">Детальный AI-анализ</AccordionTrigger>
+            <AccordionContent class="space-y-4 pt-4">
               
-              <div v-if="analysisState === 'idle'">
-                <Button @click="startInitialAnalysis">Запустить новый анализ</Button>
+              <div v-if="detailedAnalysisState === 'idle'">
+                <Button @click="startDetailedAnalysis">Запустить детальный анализ</Button>
               </div>
 
-              <div v-if="analysisState === 'pending_initial' || analysisState === 'pending_extended'" class="flex items-center space-x-2 text-muted-foreground">
+              <div v-if="detailedAnalysisState === 'pending'" class="flex items-center space-x-2 text-muted-foreground">
                 <Icon icon="svg-spinners:3-dots-bounce" class="h-5 w-5" />
-                <span>{{ analysisState === 'pending_initial' ? 'Ищем свежий снимок (14 дней)...' : 'Ищем снимок за 3 месяца...' }}</span>
+                <span>Выполняется комплексный анализ... Это может занять несколько минут.</span>
+              </div>
+              
+              <div v-if="detailedAnalysisState === 'error'" class="p-4 border rounded-lg bg-destructive/10 text-destructive">
+                <p class="font-medium">Ошибка анализа</p>
+                <p class="text-sm">{{ detailedAnalysisError }}</p>
               </div>
 
-              <div v-if="analysisState === 'confirm_extended'" class="p-4 border rounded-lg bg-amber-500/10 space-y-3">
-                <p class="text-amber-700 dark:text-amber-400 font-medium">Свежие снимки (за 14 дней) не найдены.</p>
-                <p class="text-sm text-muted-foreground">Продолжить поиск снимков за последние 3 месяца?</p>
-                <div class="flex gap-4">
-                  <Button @click="startExtendedAnalysis">Продолжить</Button>
-                  <Button variant="ghost" @click="resetAnalysisState()">Отмена</Button>
-                </div>
-              </div>
-
-              <div v-if="analysisState === 'success' && analysisResult">
-                <div class="mt-4 p-4 border rounded-lg bg-secondary/50">
-                  <h4 class="font-semibold text-lg mb-2">Результат анализа</h4>
-                  <div class="flex gap-4 items-start">
-                    <img :src="analysisResult.image_thumbnail" alt="Спутниковый снимок" class="w-32 h-32 rounded-md object-cover"/>
-                    <div class="space-y-2 text-sm">
-                      <p><strong>Средний NDVI:</strong> <span class="font-mono text-lg text-primary">{{ analysisResult.average_ndvi }}</span></p>
-                      <p><strong>Дата снимка:</strong> {{ formatDate(analysisResult.image_date) }}</p>
-                      <p><strong>Облачность:</strong> {{ Number(analysisResult.cloud_cover).toFixed(2) }}%</p>
+              <div v-if="detailedAnalysisState === 'success' && detailedAnalysisResult" class="space-y-6">
+                <!-- Блок "Сводка Анализа" -->
+                <div class="p-4 border rounded-lg bg-card">
+                  <h3 class="text-xl font-semibold mb-3">Сводка Анализа</h3>
+                  <div class="flex items-center gap-4 mb-4">
+                    <span class="font-medium">Общее состояние:</span>
+                    <Badge :variant="statusInfo.variant" :class="statusInfo.class" class="text-base px-4 py-1">
+                      {{ statusInfo.text }}
+                    </Badge>
+                  </div>
+                  <div class="space-y-4">
+                    <div>
+                      <h4 class="font-semibold text-primary mb-1">Выводы:</h4>
+                      <p class="text-muted-foreground">{{ detailedAnalysisResult.interpretation.summary }}</p>
+                    </div>
+                    <div>
+                      <h4 class="font-semibold text-primary mb-2">Рекомендации:</h4>
+                      <ul class="list-disc list-inside space-y-1 text-muted-foreground">
+                        <li v-for="(rec, index) in detailedAnalysisResult.interpretation.recommendations" :key="index">
+                          {{ rec }}
+                        </li>
+                      </ul>
                     </div>
                   </div>
                 </div>
-                <Button @click="startInitialAnalysis" variant="outline" class="mt-4">
-                  Провести анализ заново
-                </Button>
+                <Button @click="startDetailedAnalysis" variant="outline">Провести анализ заново</Button>
               </div>
-
-              <p v-if="analysisState === 'error'" class="text-sm text-destructive mt-2">{{ analysisError }}</p>
 
             </AccordionContent>
           </AccordionItem>
           
-          <AccordionItem value="item-2">
-            <AccordionTrigger>История анализов</AccordionTrigger>
-            <AccordionContent>
-              
-              <div v-if="isHistoryLoading" class="text-muted-foreground flex items-center space-x-2">
-                <Icon icon="svg-spinners:3-dots-bounce" class="h-5 w-5" />
-                <span>Загрузка истории...</span>
+          <AccordionItem value="item-charts" v-if="detailedAnalysisState === 'success' && detailedAnalysisResult">
+            <AccordionTrigger class="text-lg">Детальная статистика</AccordionTrigger>
+            <AccordionContent class="pt-4 space-y-4">
+              <div class="flex gap-2">
+                <Button :variant="activeChart === 'ndvi' ? 'default' : 'outline'" @click="activeChart = 'ndvi'">NDVI</Button>
+                <Button :variant="activeChart === 'evi' ? 'default' : 'outline'" @click="activeChart = 'evi'">EVI</Button>
+                <Button :variant="activeChart === 'ndwi' ? 'default' : 'outline'" @click="activeChart = 'ndwi'">NDWI</Button>
+                <Button :variant="activeChart === 'vari' ? 'default' : 'outline'" @click="activeChart = 'vari'">VARI</Button>
               </div>
-              
-              <div v-else-if="!analysisHistory.length" class="text-muted-foreground p-4 text-center border-2 border-dashed rounded-lg">
-                История анализов для этого поля пуста.
-              </div>
-              
-              <div v-else class="space-y-3">
-                <div 
-                  v-for="item in analysisHistory" 
-                  :key="item.id" 
-                  class="p-3 border rounded-md flex justify-between items-center transition-colors hover:bg-secondary/50"
-                >
-                  <div>
-                    <p class="font-medium">
-                      {{ item.analysis_type === 'FAST' ? 'Быстрый анализ' : 'Детальный анализ' }}
-                    </p>
-                    <p class="text-sm text-muted-foreground">Запущен: {{ formatDate(item.created_at) }}</p>
-                  </div>
-                  <div class="flex items-center gap-4">
-                     <Badge :variant="item.status === 'SUCCESS' ? 'default' : (item.status === 'PENDING' || item.status === 'PROCESSING' ? 'secondary' : 'destructive')">
-                       {{ item.status }}
-                     </Badge>
-                     <Button 
-                       v-if="item.status === 'SUCCESS' && item.result_data?.status === 'found'" 
-                       @click="showHistoryResult(item)"
-                       variant="outline"
-                       size="sm"
-                     >
-                       Посмотреть результат
-                     </Button>
-                  </div>
+              <HistogramChart 
+                :key="activeChart"
+                :histogram-data="chartData" 
+                :label="chartConfig.label"
+                :color="chartConfig.color"
+              />
+            </AccordionContent>
+          </AccordionItem>
+          
+          <AccordionItem value="item-history">
+            <AccordionTrigger class="text-lg">История анализов</AccordionTrigger>
+            <AccordionContent class="pt-4">
+              <!-- Реализация истории -->
+              <div v-if="isHistoryLoading" class="text-muted-foreground">Загрузка...</div>
+              <div v-else class="space-y-2">
+                <div v-for="item in analysisHistory" :key="item.id" class="p-3 border rounded-md">
+                   <p class="font-medium">{{ item.analysis_type === 'FAST' ? 'Быстрый' : 'Детальный' }} анализ от {{ formatDate(item.created_at) }}</p>
+                   <p>Статус: {{ item.status }}</p>
                 </div>
               </div>
+            </AccordionContent>
+          </AccordionItem>
 
-            </AccordionContent>
-          </AccordionItem>
-          
-          <AccordionItem value="item-3">
-            <AccordionTrigger>Настройки</AccordionTrigger>
-            <AccordionContent>
-              <p class="text-muted-foreground">
-                Здесь можно будет переименовать или удалить поле.
-              </p>
-            </AccordionContent>
-          </AccordionItem>
         </Accordion>
       </div>
 
       <div class="flex-shrink-0 h-1/2 mt-4 rounded-lg overflow-hidden border">
-        <!-- V-BIND ДЛЯ ПЕРЕДАЧИ СЛОЕВ НА КАРТУ -->
-        <MapComponent 
-          :key="field.id" 
-          :fields="[field]" 
-          :selected-field-id="field.id" 
-          :read-only="true"
-          :active-layers="activeMapLayers"
-        />
+        <MapComponent :key="field.id" :fields="[field]" :selected-field-id="field.id" :read-only="true"/>
       </div>
+
     </DialogContent>
   </Dialog>
 </template>

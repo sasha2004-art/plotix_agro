@@ -1,7 +1,8 @@
 import json
-from datetime import datetime  # <-- ВОТ ЭТО ИЗМЕНЕНИЕ
+from datetime import datetime
 from pydantic import BaseModel, EmailStr, ConfigDict, validator
-from typing import Dict, Any
+# 1. Импортируем Optional
+from typing import Dict, Any, Optional
 from uuid import UUID
 
 # ================= USER SCHEMAS =================
@@ -34,6 +35,8 @@ class FieldOut(BaseModel):
     name: str
     geometry: Dict[str, Any]
     area_hectares: float
+    # 2. Добавляем новое поле
+    last_health_status: Optional[str] = None
 
     @validator('geometry', pre=True)
     def parse_geometry(cls, v):
