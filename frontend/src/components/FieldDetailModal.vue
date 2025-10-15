@@ -13,8 +13,10 @@ import AccordionContent from '@/components/ui/AccordionContent.vue';
 import AccordionItem from '@/components/ui/AccordionItem.vue';
 import AccordionTrigger from '@/components/ui/AccordionTrigger.vue';
 import Button from '@/components/ui/Button.vue';
+import Badge from '@/components/ui/Badge.vue'; // Импортируем Badge
 import MapComponent from '@/components/MapComponent.vue';
 import analysisService from '@/services/analysisService';
+import fieldService from '@/services/fieldService'; // Импортируем fieldService
 import websocketService from '@/services/websocketService';
 
 const props = defineProps({
@@ -24,13 +26,17 @@ const props = defineProps({
 
 const emit = defineEmits(['update:open']);
 
-// --- Состояния анализа ---
+// --- Состояния ---
 const analysisState = ref('idle'); // 'idle', 'pending_initial', 'confirm_extended', 'pending_extended', 'success', 'error'
 const analysisResult = ref(null);
 const analysisError = ref(null);
 const currentAnalysisTaskId = ref(null);
 
-// --- Функция сброса состояния ---
+const analysisHistory = ref([]);
+const isHistoryLoading = ref(false);
+const activeAccordionItem = ref('item-1'); // Отслеживаем активную вкладку, по умолчанию открыта первая
+
+// --- Функции сброса и форматирования ---
 const resetAnalysisState = () => {
   analysisState.value = 'idle';
   analysisResult.value = null;
@@ -38,48 +44,81 @@ const resetAnalysisState = () => {
   currentAnalysisTaskId.value = null;
 };
 
-// --- Следим за сменой поля, чтобы сбросить состояние ---
-watch(() => props.field, (newField, oldField) => {
-  if (newField && (!oldField || newField.id !== oldField.id)) {
-    resetAnalysisState();
-  }
-});
+const formatDate = (isoString) => {
+  if (!isoString) return 'В процессе...';
+  // Форматируем дату и время для большей информативности
+  return new Date(isoString).toLocaleString('ru-RU', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
 
-// --- Этап 1: Запуск первоначального анализа ---
+// --- Логика загрузки истории ---
+const fetchHistory = async () => {
+  if (!props.field?.id) return;
+  isHistoryLoading.value = true;
+  try {
+    const response = await fieldService.getAnalysisHistory(props.field.id);
+    analysisHistory.value = response.data;
+  } catch (error) {
+    console.error("Не удалось загрузить историю анализов:", error);
+    // Можно добавить переменную для отображения ошибки загрузки истории
+  } finally {
+    isHistoryLoading.value = false;
+  }
+};
+
+// --- Логика анализа (из предыдущих шагов) ---
 const startInitialAnalysis = async () => {
   if (!props.field) return;
   resetAnalysisState();
   analysisState.value = 'pending_initial';
   try {
-    const response = await analysisService.startFastAnalysis(props.field.id, 14); // Ищем за 14 дней
+    const response = await analysisService.startFastAnalysis(props.field.id, 14);
     currentAnalysisTaskId.value = response.data.task_id;
   } catch (error) {
     console.error("Ошибка сети при запуске анализа:", error);
-    analysisError.value = "Ошибка сети при запуске анализа. Проверьте консоль.";
+    analysisError.value = "Ошибка сети при запуске анализа.";
     analysisState.value = 'error';
   }
 };
 
-// --- Этап 2: Запуск расширенного анализа ---
 const startExtendedAnalysis = async () => {
   if (!props.field) return;
   analysisState.value = 'pending_extended';
   try {
-    // Используем тот же эндпоинт, но с другим параметром
-    const response = await analysisService.startFastAnalysis(props.field.id, 90); // Ищем за 90 дней
+    const response = await analysisService.startFastAnalysis(props.field.id, 90);
     currentAnalysisTaskId.value = response.data.task_id;
   } catch (error) {
     console.error("Ошибка сети при запуске расширенного анализа:", error);
-    analysisError.value = "Ошибка сети при запуске расширенного анализа. Проверьте консоль.";
+    analysisError.value = "Ошибка сети при запуске расширенного анализа.";
     analysisState.value = 'error';
   }
 };
 
-// --- Обработка сообщений от WebSocket ---
-watch(websocketService.lastMessage, (newMessage) => {
-  if (!newMessage || !currentAnalysisTaskId.value || newMessage.task_id !== currentAnalysisTaskId.value) {
-    return;
+// --- Watchers ---
+watch(() => props.open, (isOpen) => {
+  if (isOpen) {
+    fetchHistory(); // При открытии модалки загружаем историю
+    activeAccordionItem.value = 'item-1'; // Всегда открываем первую вкладку
+  } else {
+    resetAnalysisState();
+    analysisHistory.value = [];
   }
+});
+
+watch(websocketService.lastMessage, (newMessage) => {
+  if (!newMessage) return;
+  
+  // Если пришло обновление по текущему полю (например, анализ завершился), обновляем историю
+  if (newMessage.field_id === props.field?.id) {
+    fetchHistory();
+  }
+  
+  if (!currentAnalysisTaskId.value || newMessage.task_id !== currentAnalysisTaskId.value) return;
 
   if (newMessage.status === 'SUCCESS') {
     const result = newMessage.result;
@@ -94,26 +133,26 @@ watch(websocketService.lastMessage, (newMessage) => {
         analysisState.value = 'confirm_extended';
       }
     }
-  } else { // status === 'FAILED'
-    analysisError.value = newMessage.result?.error || 'Произошла неизвестная ошибка в воркере.';
+  } else {
+    analysisError.value = newMessage.result?.error || 'Произошла ошибка в воркере.';
     analysisState.value = 'error';
   }
   currentAnalysisTaskId.value = null;
 });
 
-// --- Вспомогательные функции ---
+// --- Обработчики UI ---
 const handleClose = () => {
   emit('update:open', false);
-  resetAnalysisState();
 };
 
-const formatDate = (isoString) => {
-  if (!isoString) return '';
-  return new Date(isoString).toLocaleDateString('ru-RU', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+const showHistoryResult = (historyItem) => {
+  if (historyItem.status === 'SUCCESS' && historyItem.result_data?.status === 'found') {
+    // Показываем исторические данные в блоке результатов
+    analysisResult.value = historyItem.result_data;
+    analysisState.value = 'success';
+    // Автоматически переключаем аккордеон на первую вкладку
+    activeAccordionItem.value = 'item-1';
+  }
 };
 </script>
 
@@ -128,23 +167,21 @@ const formatDate = (isoString) => {
       </DialogHeader>
 
       <div class="flex-grow overflow-y-auto pr-4">
-        <Accordion type="single" collapsible class="w-full" default-value="'item-1'">
+        <Accordion type="single" collapsible class="w-full" v-model="activeAccordionItem">
+          
           <AccordionItem value="item-1">
             <AccordionTrigger>Быстрый анализ</AccordionTrigger>
             <AccordionContent class="space-y-4">
               
-              <!-- Состояние 1: Кнопка запуска по умолчанию -->
-              <Button v-if="analysisState === 'idle'" @click="startInitialAnalysis">
-                Запустить новый анализ
-              </Button>
+              <div v-if="analysisState === 'idle'">
+                <Button @click="startInitialAnalysis">Запустить новый анализ</Button>
+              </div>
 
-              <!-- Состояние 2: Загрузка -->
               <div v-if="analysisState === 'pending_initial' || analysisState === 'pending_extended'" class="flex items-center space-x-2 text-muted-foreground">
                 <Icon icon="svg-spinners:3-dots-bounce" class="h-5 w-5" />
                 <span>{{ analysisState === 'pending_initial' ? 'Ищем свежий снимок (14 дней)...' : 'Ищем снимок за 3 месяца...' }}</span>
               </div>
 
-              <!-- Состояние 3: Предложение продолжить поиск -->
               <div v-if="analysisState === 'confirm_extended'" class="p-4 border rounded-lg bg-amber-500/10 space-y-3">
                 <p class="text-amber-700 dark:text-amber-400 font-medium">Свежие снимки (за 14 дней) не найдены.</p>
                 <p class="text-sm text-muted-foreground">Продолжить поиск снимков за последние 3 месяца?</p>
@@ -154,10 +191,9 @@ const formatDate = (isoString) => {
                 </div>
               </div>
 
-              <!-- Состояние 4: Успешный результат -->
               <div v-if="analysisState === 'success' && analysisResult">
                 <div class="mt-4 p-4 border rounded-lg bg-secondary/50">
-                  <h4 class="font-semibold text-lg mb-2">Анализ завершен</h4>
+                  <h4 class="font-semibold text-lg mb-2">Результат анализа</h4>
                   <div class="flex gap-4 items-start">
                     <img :src="analysisResult.image_thumbnail" alt="Спутниковый снимок" class="w-32 h-32 rounded-md object-cover"/>
                     <div class="space-y-2 text-sm">
@@ -172,7 +208,6 @@ const formatDate = (isoString) => {
                 </Button>
               </div>
 
-              <!-- Состояние 5: Ошибка -->
               <p v-if="analysisState === 'error'" class="text-sm text-destructive mt-2">{{ analysisError }}</p>
 
             </AccordionContent>
@@ -181,14 +216,53 @@ const formatDate = (isoString) => {
           <AccordionItem value="item-2">
             <AccordionTrigger>История анализов</AccordionTrigger>
             <AccordionContent>
-              <p class="text-muted-foreground">Здесь будет таблица со всеми предыдущими анализами для этого поля.</p>
+              
+              <div v-if="isHistoryLoading" class="text-muted-foreground flex items-center space-x-2">
+                <Icon icon="svg-spinners:3-dots-bounce" class="h-5 w-5" />
+                <span>Загрузка истории...</span>
+              </div>
+              
+              <div v-else-if="!analysisHistory.length" class="text-muted-foreground p-4 text-center border-2 border-dashed rounded-lg">
+                История анализов для этого поля пуста.
+              </div>
+              
+              <div v-else class="space-y-3">
+                <div 
+                  v-for="item in analysisHistory" 
+                  :key="item.id" 
+                  class="p-3 border rounded-md flex justify-between items-center transition-colors hover:bg-secondary/50"
+                >
+                  <div>
+                    <p class="font-medium">
+                      {{ item.analysis_type === 'FAST' ? 'Быстрый анализ' : 'Детальный анализ' }}
+                    </p>
+                    <p class="text-sm text-muted-foreground">Запущен: {{ formatDate(item.created_at) }}</p>
+                  </div>
+                  <div class="flex items-center gap-4">
+                     <Badge :variant="item.status === 'SUCCESS' ? 'default' : (item.status === 'PENDING' ? 'secondary' : 'destructive')">
+                       {{ item.status }}
+                     </Badge>
+                     <Button 
+                       v-if="item.status === 'SUCCESS' && item.result_data?.status === 'found'" 
+                       @click="showHistoryResult(item)"
+                       variant="outline"
+                       size="sm"
+                     >
+                       Посмотреть результат
+                     </Button>
+                  </div>
+                </div>
+              </div>
+
             </AccordionContent>
           </AccordionItem>
-
+          
           <AccordionItem value="item-3">
             <AccordionTrigger>Настройки</AccordionTrigger>
             <AccordionContent>
-              <p class="text-muted-foreground">Здесь можно будет переименовать или удалить поле.</p>
+              <p class="text-muted-foreground">
+                Здесь можно будет переименовать или удалить поле.
+              </p>
             </AccordionContent>
           </AccordionItem>
         </Accordion>

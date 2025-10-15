@@ -85,3 +85,12 @@ def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, res
         db.refresh(db_analysis) 
 
     return db_analysis
+
+def get_analyses_by_field_id(db: Session, field_id: int) -> list[models.AnalysisResult]:
+    """Возвращает историю анализов для конкретного поля, от новых к старым."""
+    return (
+        db.query(models.AnalysisResult)
+        .filter(models.AnalysisResult.field_id == field_id)
+        .order_by(models.AnalysisResult.created_at.desc())
+        .all()
+    )

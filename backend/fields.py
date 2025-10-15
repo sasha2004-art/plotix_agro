@@ -73,3 +73,24 @@ def read_user_fields(
     """
     fields = crud.get_fields_by_owner(db, owner_id=current_user.id)
     return fields
+
+
+@router.get("/{field_id}/analyses", response_model=List[schemas.AnalysisResultOut])
+def read_field_analysis_history(
+    field_id: int,
+    db: Session = Depends(get_db),
+    current_user: schemas.UserOut = Depends(get_current_user)
+):
+    """
+    Возвращает историю анализов для указанного поля.
+    """
+    # Сначала получаем поле, чтобы убедиться, что оно принадлежит текущему пользователю
+    field = crud.get_field_by_id(db, field_id)
+    if not field:
+        raise HTTPException(status_code=404, detail="Field not found")
+    
+    if field.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized to view this field's history")
+
+    history = crud.get_analyses_by_field_id(db, field_id=field_id)
+    return history

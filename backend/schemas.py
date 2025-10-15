@@ -44,6 +44,14 @@ class FieldOut(BaseModel):
     # БЫЛО: class Config: orm_mode = True
     model_config = ConfigDict(from_attributes=True) # СТАЛО
     
-class AnalysisRequestResponse(BaseModel):
-    message: str
-    task_id: UUID # Возвращаем UUID задачи
+class AnalysisResultOut(BaseModel):
+    id: UUID
+    field_id: int
+    status: str
+    analysis_type: str
+    result_data: Dict[str, Any] | None
+    created_at: datetime
+    completed_at: datetime | None
+
+    model_config = ConfigDict(from_attributes=True)
+    

@@ -10,4 +10,7 @@ export default {
   createField(fieldData) {
     return apiClient.post(`${API_PREFIX}/fields/`, fieldData);
   },
+  getAnalysisHistory(fieldId) {
+    return apiClient.get(`${API_PREFIX}/fields/${fieldId}/analyses`);
+  },
 };
