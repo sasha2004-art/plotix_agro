@@ -3,7 +3,6 @@
 </template>
 
 <script setup>
-// 1. Импортируем nextTick из vue
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import mapboxgl from 'mapbox-gl';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
@@ -11,18 +10,10 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import '@mapbox/mapbox-gl-draw/dist/mapbox-gl-draw.css';
 
 const props = defineProps({
-  fields: {
-    type: Array,
-    default: () => [],
-  },
-  selectedFieldId: {
-    type: [Number, String, null],
-    default: null,
-  },
-  readOnly: {
-    type: Boolean,
-    default: false,
-  },
+  fields: { type: Array, default: () => [] },
+  selectedFieldId: { type: [Number, String, null], default: null },
+  readOnly: { type: Boolean, default: false },
+  activeLayers: { type: Array, default: () => [] }, // <-- НОВЫЙ PROP
 });
 
 const emit = defineEmits(['polygon-drawn', 'field-clicked']);
@@ -30,25 +21,33 @@ const emit = defineEmits(['polygon-drawn', 'field-clicked']);
 const mapContainer = ref(null);
 let map = null;
 let draw = null;
+const currentLayerIds = new Set(); // <-- ДЛЯ ОТСЛЕЖИВАНИЯ СЛОЕВ
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
 
+// --- Хелпер для вычисления BBox ---
+const getBoundingBox = (geometry) => {
+  const coords = geometry.coordinates[0];
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const [x, y] of coords) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  return [[minX, maxY], [maxX, maxY], [maxX, minY], [minX, minY]];
+};
+
 const zoomToFeatures = (features) => {
   if (!map || features.length === 0) return;
-
-  // 2. Оборачиваем всю логику в nextTick
-  // Это гарантирует, что код выполнится ПОСЛЕ того, как DOM обновится.
   nextTick(() => {
-    // Теперь resize() будет вызван на 100% видимом элементе
     map.resize();
-
     const bounds = new mapboxgl.LngLatBounds();
     features.forEach(feature => {
       const coordinates = feature.geometry.coordinates[0];
       coordinates.forEach(coord => bounds.extend(coord));
     });
-
-    map.fitBounds(bounds, { padding: 80, maxZoom: 15, duration: 0 }); // padding можно уменьшить, duration убрать для мгновенности
+    map.fitBounds(bounds, { padding: 80, maxZoom: 15, duration: 0 });
   });
 };
 
@@ -64,10 +63,7 @@ onMounted(() => {
     if (!props.readOnly) {
       draw = new MapboxDraw({
         displayControlsDefault: false,
-        controls: {
-          polygon: true,
-          trash: true
-        }
+        controls: { polygon: true, trash: true },
       });
       map.addControl(draw, 'top-right');
       map.on('draw.create', (e) => emit('polygon-drawn', e.features[0].geometry));
@@ -99,23 +95,19 @@ onMounted(() => {
 
       map.on('click', 'user-fields-fill-layer', (e) => {
         if (e.features && e.features.length > 0) {
-          const clickedFeature = e.features[0];
-          const fieldId = clickedFeature.properties.id;
-          emit('field-clicked', fieldId);
+          emit('field-clicked', e.features[0].properties.id);
         }
       });
-
-      map.on('mouseenter', 'user-fields-fill-layer', () => {
-        map.getCanvas().style.cursor = 'pointer';
-      });
-      map.on('mouseleave', 'user-fields-fill-layer', () => {
-        map.getCanvas().style.cursor = '';
-      });
+      map.on('mouseenter', 'user-fields-fill-layer', () => { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', 'user-fields-fill-layer', () => { map.getCanvas().style.cursor = ''; });
       
       if (props.fields.length > 0) {
         drawExistingFields(props.fields);
         zoomToFeatures(props.fields);
       }
+      
+      // Инициализируем слои при загрузке карты
+      updateActiveLayers(props.activeLayers);
     });
   }
 });
@@ -133,6 +125,44 @@ const drawExistingFields = (fieldsToDraw) => {
   map.getSource('user-fields-source').setData(geojson);
 };
 
+// --- ОСНОВНАЯ ЛОГИКА ОБНОВЛЕНИЯ СЛОЕВ ---
+const updateActiveLayers = (layers) => {
+  if (!map || !map.isStyleLoaded()) return;
+
+  // Удаляем все старые слои
+  currentLayerIds.forEach(id => {
+    if (map.getLayer(id)) map.removeLayer(id);
+    if (map.getSource(id)) map.removeSource(id);
+  });
+  currentLayerIds.clear();
+
+  // Добавляем новые
+  layers.forEach(layer => {
+    if (layer.type === 'image' && layer.url && layer.geometry) {
+      const sourceId = layer.id;
+      const layerId = layer.id;
+      
+      if (map.getSource(sourceId)) return; // Уже существует
+
+      const coordinates = getBoundingBox(layer.geometry);
+
+      map.addSource(sourceId, {
+        type: 'image',
+        url: layer.url,
+        coordinates: coordinates,
+      });
+
+      map.addLayer({
+        id: layerId,
+        type: 'raster',
+        source: sourceId,
+        paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 200 },
+      });
+      currentLayerIds.add(sourceId);
+    }
+  });
+};
+
 watch(() => props.fields, (newFields, oldFields) => {
   if (map && oldFields) {
     drawExistingFields(newFields);
@@ -144,9 +174,7 @@ watch(() => props.fields, (newFields, oldFields) => {
 
 watch(() => props.selectedFieldId, (newId) => {
   if (!map || !map.getSource('selected-field-source')) return;
-
   const selectedFieldSource = map.getSource('selected-field-source');
-  
   if (newId === null) {
     selectedFieldSource.setData({ type: 'FeatureCollection', features: [] });
     if(!props.readOnly) zoomToFeatures(props.fields);
@@ -159,6 +187,11 @@ watch(() => props.selectedFieldId, (newId) => {
     }
   }
 });
+
+watch(() => props.activeLayers, (newLayers) => {
+  updateActiveLayers(newLayers);
+}, { deep: true });
+
 
 onUnmounted(() => map?.remove());
 </script>

@@ -34,6 +34,7 @@ const currentAnalysisTaskId = ref(null);
 const analysisHistory = ref([]);
 const isHistoryLoading = ref(false);
 const activeAccordionItem = ref('item-1');
+const activeMapLayers = ref([]); // <-- НОВОЕ СОСТОЯНИЕ ДЛЯ СЛОЕВ КАРТЫ
 
 // --- Функции ---
 const resetAnalysisState = (keepResult = false) => {
@@ -42,12 +43,12 @@ const resetAnalysisState = (keepResult = false) => {
   analysisError.value = null;
   if (!keepResult) {
     analysisResult.value = null;
+    activeMapLayers.value = []; // <-- Сбрасываем слои карты
   }
 };
 
 const formatDate = (isoString) => {
   if (!isoString) return 'В процессе...';
-  // Эта функция всегда будет использовать локальный часовой пояс браузера пользователя
   const date = new Date(isoString);
   return date.toLocaleString('ru-RU', {
     day: '2-digit',
@@ -55,7 +56,7 @@ const formatDate = (isoString) => {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, // Явно указываем часовой пояс пользователя
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
 };
 
@@ -102,7 +103,6 @@ const startExtendedAnalysis = async () => {
 // --- Watchers ---
 watch(() => props.open, (isOpen) => {
   if (isOpen) {
-    // При открытии модального окна всегда сбрасываем состояние и загружаем свежую историю
     resetAnalysisState();
     fetchHistory();
     activeAccordionItem.value = 'item-1';
@@ -112,7 +112,6 @@ watch(() => props.open, (isOpen) => {
 watch(websocketService.lastMessage, (newMessage) => {
   if (!newMessage) return;
 
-  // Если пришло обновление по текущему полю (например, анализ завершился), обновляем историю
   if (newMessage.field_id === props.field?.id) {
     fetchHistory();
   }
@@ -124,6 +123,13 @@ watch(websocketService.lastMessage, (newMessage) => {
     if (result.status === 'found') {
       analysisResult.value = result;
       analysisState.value = 'success';
+      // <-- ОБНОВЛЯЕМ СЛОЙ КАРТЫ ПРИ УСПЕХЕ
+      activeMapLayers.value = [{
+        id: `analysis-layer-${newMessage.task_id}`,
+        type: 'image',
+        url: result.image_thumbnail,
+        geometry: props.field.geometry,
+      }];
     } else if (result.status === 'not_found') {
       if (analysisState.value === 'pending_extended') {
         analysisError.value = "К сожалению, даже за 3 месяца подходящих снимков не найдено.";
@@ -136,7 +142,6 @@ watch(websocketService.lastMessage, (newMessage) => {
     analysisError.value = newMessage.result?.error || 'Произошла ошибка в воркере.';
     analysisState.value = 'error';
   }
-  // Не сбрасываем ID, чтобы избежать гонки состояний, сброс будет при новом запуске
 });
 
 // --- Обработчики UI ---
@@ -146,11 +151,15 @@ const handleClose = () => {
 
 const showHistoryResult = (historyItem) => {
   if (historyItem.status === 'SUCCESS' && historyItem.result_data?.status === 'found') {
-    // Сбрасываем все состояния, связанные с ЗАПУСКОМ нового анализа
-    resetAnalysisState(true); // true означает "сохранить блок результата"
-    // Помещаем исторические данные в блок результата
+    resetAnalysisState(true); 
     analysisResult.value = historyItem.result_data;
-    // Переключаем аккордеон на вкладку с результатом
+    // <-- ОБНОВЛЯЕМ СЛОЙ КАРТЫ ПРИ ПРОСМОТРЕ ИСТОРИИ
+    activeMapLayers.value = [{
+      id: `analysis-layer-${historyItem.id}`,
+      type: 'image',
+      url: historyItem.result_data.image_thumbnail,
+      geometry: props.field.geometry,
+    }];
     activeAccordionItem.value = 'item-1';
   }
 };
@@ -269,7 +278,14 @@ const showHistoryResult = (historyItem) => {
       </div>
 
       <div class="flex-shrink-0 h-1/2 mt-4 rounded-lg overflow-hidden border">
-        <MapComponent :key="field.id" :fields="[field]" :selected-field-id="field.id" :read-only="true"/>
+        <!-- V-BIND ДЛЯ ПЕРЕДАЧИ СЛОЕВ НА КАРТУ -->
+        <MapComponent 
+          :key="field.id" 
+          :fields="[field]" 
+          :selected-field-id="field.id" 
+          :read-only="true"
+          :active-layers="activeMapLayers"
+        />
       </div>
     </DialogContent>
   </Dialog>
