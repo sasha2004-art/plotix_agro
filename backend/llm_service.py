@@ -2,39 +2,22 @@
 
 import os
 import json
-import google.generativeai as genai
+from groq import AsyncGroq
 
 # Загружаем ключ API из переменных окружения
-API_KEY = os.getenv("GEMINI_API_KEY")
+API_KEY = os.getenv("GROQ_API_KEY")
 if not API_KEY:
-    raise ValueError("GEMINI_API_KEY is not set in environment variables.")
+    raise ValueError("GROQ_API_KEY is not set in environment variables.")
 
-genai.configure(api_key=API_KEY)
-
-# Настраиваем модель
-generation_config = {
-    "temperature": 0.4,
-    "top_p": 1,
-    "top_k": 32,
-    "max_output_tokens": 4096,
-}
-safety_settings = [
-    {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_MEDIUM_AND_ABOVE"},
-    {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_MEDIUM_AND_ABOVE"},
-    {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_MEDIUM_AND_ABOVE"},
-    {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_MEDIUM_AND_ABOVE"},
-]
-model = genai.GenerativeModel(
-    model_name="gemini-1.5-flash-latest",
-    generation_config=generation_config,
-    safety_settings=safety_settings
-)
+# Инициализируем асинхронный клиент Groq
+client = AsyncGroq(api_key=API_KEY)
 
 def build_prompt(statistics: dict) -> str:
-    """Создает текстовый промпт для LLM на основе данных анализа."""
+    """Создает системный промпт для LLM на основе данных анализа."""
     
     prompt_parts = [
-        "ТЫ — ИИ-ассистент для агронома. Твоя задача — проанализировать данные со спутникового снимка и предоставить краткие, четкие выводы и практические рекомендации. Ответ ДОЛЖЕН БЫТЬ в формате JSON.",
+        "ТЫ — ИИ-ассистент для агронома. Твоя задача — проанализировать данные со спутникового снимка и предоставить краткие, четкие выводы и практические рекомендации.",
+        "Всегда отвечай в формате JSON.",
         "Вот данные анализа поля в формате JSON:",
         f"```json\n{json.dumps(statistics, indent=2)}\n```",
         "Твой ответ ДОЛЖЕН быть JSON-объектом со следующей структурой:",
@@ -45,7 +28,7 @@ def build_prompt(statistics: dict) -> str:
 
 async def get_interpretation_from_llm(statistics: dict) -> dict:
     """
-    Отправляет данные в Gemini API и возвращает структурированный ответ.
+    Отправляет данные в Groq API и возвращает структурированный ответ.
     """
     if not statistics:
         return {
@@ -56,14 +39,22 @@ async def get_interpretation_from_llm(statistics: dict) -> dict:
     prompt = build_prompt(statistics)
     
     try:
-        # Используем асинхронный вызов
-        response = await model.generate_content_async(prompt)
+        chat_completion = await client.chat.completions.create(
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
+            ],
+            model="llama3-8b-8192",  # Используем быструю и бесплатную модель Llama 3 8B
+            temperature=0.4,
+            max_tokens=1024,
+            top_p=1,
+            response_format={"type": "json_object"}, # Принудительный JSON-ответ
+        )
         
-        # Очищаем ответ от возможных "артефактов"
-        cleaned_response = response.text.strip().replace("```json", "").replace("```", "")
-        
-        # Парсим JSON
-        interpretation = json.loads(cleaned_response)
+        response_content = chat_completion.choices[0].message.content
+        interpretation = json.loads(response_content)
         
         # Простая валидация
         if "summary" in interpretation and "recommendations" in interpretation:
@@ -72,7 +63,7 @@ async def get_interpretation_from_llm(statistics: dict) -> dict:
             raise ValueError("LLM returned incomplete JSON structure.")
 
     except Exception as e:
-        print(f"Error calling LLM or parsing response: {e}")
+        print(f"Error calling Groq API or parsing response: {e}")
         # Возвращаем дефолтный ответ в случае любой ошибки
         return {
             "summary": "Не удалось получить интерпретацию от ИИ-ассистента.",
