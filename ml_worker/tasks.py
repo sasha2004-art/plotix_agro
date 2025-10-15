@@ -156,16 +156,10 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
         signed_item = planetary_computer.sign(item)
         print(f"[{analysis_id}] Item URLs signed for optimized access.")
 
-        # --- ИЗМЕНЕНИЕ ЗДЕСЬ: Создаем маппинг имен ---
-        # Наши внутренние имена -> Официальные имена ассетов в Planetary Computer
         band_mapping = {
-            'blue': 'B02',
-            'green': 'B03',
-            'red': 'B04',
-            'nir': 'B08'
+            'blue': 'B02', 'green': 'B03', 'red': 'B04', 'nir': 'B08'
         }
         
-        # Теперь мы ищем URL, используя правильные имена ассетов из маппинга
         band_hrefs = {
             internal_name: signed_item.assets[asset_name].href 
             for internal_name, asset_name in band_mapping.items()
@@ -176,12 +170,26 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
         corrected_geometry = perform_cv_correction(clipped_bands, geometry, analysis_id)
         analysis_data = calculate_indices_and_stats(clipped_bands, analysis_id)
         if not analysis_data.get("statistics"): raise ValueError("Не удалось рассчитать статистику.")
+        
         health_status = determine_health_status(analysis_data["statistics"])
-        interpretation = get_llm_interpretation(analysis_data["statistics"], analysis_id)
-        final_result = { "corrected_geometry": mapping(shape(corrected_geometry)), "statistics": analysis_data["statistics"],
-                         "charts": analysis_data["charts"], "health_status": health_status, "interpretation": interpretation,
-                         "source_image": {"id": item.id, "datetime": item.properties['datetime'], "cloud_cover": item.properties['eo:cloud_cover']} }
+        
+        # УБИРАЕМ ВЫЗОВ LLM. Формируем результат только с техническими данными.
+        final_result = {
+            "corrected_geometry": mapping(shape(corrected_geometry)),
+            "statistics": analysis_data["statistics"],
+            "charts": analysis_data["charts"],
+            "health_status": health_status,
+            # "interpretation" больше нету
+            "source_image": {
+                "id": item.id,
+                "datetime": item.properties['datetime'],
+                "cloud_cover": item.properties['eo:cloud_cover']
+            }
+        }
+        
+        # Отправляем результат на бэкенд для обогащения с помощью LLM
         send_callback(analysis_id, "SUCCESS", final_result)
+        
         return f"Analysis {analysis_id} completed successfully."
     except Exception as e:
         print(f"[{analysis_id}] FAILED. Error: {e}")

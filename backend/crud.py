@@ -33,6 +33,10 @@ def create_field(db: Session, owner_id: int, name: str, geometry: str, area_hect
     db.refresh(db_field)
     return db_field
 
+def get_analysis_by_id(db: Session, analysis_id: uuid.UUID):
+    """Возвращает один экземпляр AnalysisResult по его UUID."""
+    return db.query(models.AnalysisResult).filter(models.AnalysisResult.id == analysis_id).first()
+
 # --- Analysis CRUD ---
 def create_analysis_result(db: Session, field_id: int, analysis_type: str) -> models.AnalysisResult:
     """Создает новую запись для результата анализа, БЕЗ celery_task_id."""
