@@ -9,3 +9,4 @@ numpy==1.26.4
 scikit-image==0.22.0
 rioxarray==0.15.0
 xarray==2024.3.0
+planetary-computer==1.0.0

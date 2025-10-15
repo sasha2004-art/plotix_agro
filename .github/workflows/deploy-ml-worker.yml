@@ -1,0 +1,77 @@
+name: Deploy ML Worker to VPS
+
+# Триггеры для запуска:
+# 1. Пуш в ветку 'main'
+# 2. Только если были изменения в директории 'ml_worker/'
+# 3. Ручной запуск из интерфейса GitHub Actions (workflow_dispatch)
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'ml_worker/**'
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      # Шаг 1: Клонируем код из репозитория
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # Шаг 2: Настраиваем Docker Buildx для более эффективной сборки
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      # Шаг 3: Собираем Docker-образ и сохраняем его как tar-архив
+      # Мы не пушим его в Docker Hub, а передаем напрямую на сервер
+      - name: Build Docker image
+        run: |
+          docker build -t plotix-agro-worker:latest ./ml_worker
+          docker save plotix-agro-worker:latest -o plotix-agro-worker.tar
+
+      # Шаг 4: Устанавливаем SSH-ключ для доступа к VPS
+      - name: Install SSH Key
+        uses: shimataro/ssh-key-action@v2
+        with:
+          key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          name: id_rsa # Имя файла ключа по умолчанию
+          known_hosts: 'just-a-placeholder-so-we-dont-get-errors'
+
+      # Шаг 5: Добавляем IP-адрес VPS в known_hosts, чтобы избежать интерактивных запросов
+      - name: Adding Known Hosts
+        run: ssh-keyscan -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+
+      # Шаг 6: Копируем Docker-образ и файл .env на VPS
+      - name: Copy files to VPS
+        run: |
+          # Копируем Docker-образ
+          scp -o StrictHostKeyChecking=no ./plotix-agro-worker.tar ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:~/plotix-agro-worker.tar
+          # Создаем файл .env на сервере из секрета GitHub
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} 'echo "${{ secrets.ENV_FILE_CONTENT }}" > ~/.env'
+      
+      # Шаг 7: Развертывание на VPS
+      - name: Deploy on VPS
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << 'EOF'
+            # 1. Останавливаем и удаляем старый контейнер, если он существует
+            docker-compose down
+            
+            # 2. Загружаем новый Docker-образ из архива
+            echo "Loading new Docker image..."
+            docker load < ~/plotix-agro-worker.tar
+            
+            # 3. Запускаем новый контейнер через Docker Compose
+            echo "Starting container with Docker Compose..."
+            docker-compose up -d
+            
+            # 4. Удаляем старые, неиспользуемые образы Docker, чтобы освободить место
+            echo "Pruning old Docker images..."
+            docker image prune -f
+            
+            # 5. Удаляем архив, чтобы не занимал место
+            rm ~/plotix-agro-worker.tar
+            
+            echo "Deployment successful!"
+          EOF

@@ -1,0 +1,29 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build ML Worker",
+            "type": "shell",
+            "command": "docker build -t plotix-agro-worker ./ml_worker",
+            "group": "build",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared"з
+            }
+        },
+        {
+            "label": "Run ML Worker",
+            "type": "shell",
+            "command": "docker run --rm -it --env-file ./ml_worker/.env --name plotix-worker-container plotix-agro-worker",
+            "group": "test",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared"
+            }
+        }
+    ]
+}

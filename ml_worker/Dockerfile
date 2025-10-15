@@ -27,7 +27,7 @@ COPY requirements.txt .
 # Устанавливаем владельца, чтобы наш 'appuser' мог работать в этой папке.
 RUN chown appuser:appuser /app
 # Устанавливаем зависимости от имени root, так как это системное действие.
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install -r requirements.txt
 
 # Шаг 7: Копируем остальной код и устанавливаем владельца.
 COPY . .
