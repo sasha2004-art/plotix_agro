@@ -59,10 +59,12 @@ def update_celery_task_id(db: Session, analysis_id: uuid.UUID, celery_task_id: s
 def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, result_data: dict = None) -> models.AnalysisResult | None:
     """Обновляет статус и результат анализа."""
     
-    # 2. Изменяем запрос, чтобы он использовал joinedload
+    # ИЗМЕНЕНИЕ: Убираем .options(joinedload(...)) и выполняем запрос в два шага.
+    # Это позволяет избежать ошибки "FOR UPDATE cannot be applied..." в PostgreSQL.
+
+    # Шаг 1: Найти и заблокировать только строку analysis_results.
     db_analysis = (
         db.query(models.AnalysisResult)
-        .options(joinedload(models.AnalysisResult.field)) # <-- КЛЮЧЕВОЕ ИЗМЕНЕНИЕ
         .filter(models.AnalysisResult.id == analysis_id)
         .with_for_update()
         .first()
@@ -74,5 +76,12 @@ def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, res
             db_analysis.result_data = result_data
         if status in ["SUCCESS", "FAILED"]:
             db_analysis.completed_at = datetime.utcnow()
+        
+        # Шаг 2: Коммитим изменения. После этого блокировка снимается.
         db.commit()
+        
+        # Шаг 3: Обновляем объект в сессии, чтобы подгрузить связанные данные (если они понадобятся).
+        # Теперь, когда мы обратимся к db_analysis.field, SQLAlchemy сделает отдельный SELECT.
+        db.refresh(db_analysis) 
+
     return db_analysis
