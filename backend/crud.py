@@ -1,7 +1,8 @@
 import uuid
-from datetime import datetime # <-- Добавьте этот импорт
+from datetime import datetime
 from sqlalchemy.orm import Session
 import models
+
 # --- User CRUD ---
 def get_user_by_email(db: Session, email: str):
     return db.query(models.User).filter(models.User.email == email).first()
@@ -15,6 +16,8 @@ def create_user(db: Session, email: str, full_name: str, hashed_password: str):
 
 # --- Field CRUD ---
 def get_field_by_id(db: Session, field_id: int):
+    # Добавим .options(joinedload(models.Field.owner)) для оптимизации, 
+    # если понадобится доступ к пользователю, но пока это не нужно.
     return db.query(models.Field).filter(models.Field.id == field_id).first()
 
 def get_fields_by_owner(db: Session, owner_id: int):
@@ -32,12 +35,12 @@ def create_field(db: Session, owner_id: int, name: str, geometry: str, area_hect
     db.refresh(db_field)
     return db_field
 
-def create_analysis_result(db: Session, field_id: int, analysis_type: str, celery_task_id: str) -> models.AnalysisResult:
-    """Создает новую запись для результата анализа."""
+# --- Analysis CRUD ---
+def create_analysis_result(db: Session, field_id: int, analysis_type: str) -> models.AnalysisResult:
+    """Создает новую запись для результата анализа, БЕЗ celery_task_id."""
     db_analysis = models.AnalysisResult(
         field_id=field_id,
         analysis_type=analysis_type,
-        task_id=celery_task_id,
         status="PENDING"
     )
     db.add(db_analysis)
@@ -45,10 +48,18 @@ def create_analysis_result(db: Session, field_id: int, analysis_type: str, celer
     db.refresh(db_analysis)
     return db_analysis
 
+def update_celery_task_id(db: Session, analysis_id: uuid.UUID, celery_task_id: str):
+    """Обновляет запись анализа, добавляя ID задачи Celery."""
+    db_analysis = db.query(models.AnalysisResult).filter(models.AnalysisResult.id == analysis_id).first()
+    if db_analysis:
+        db_analysis.task_id = celery_task_id
+        db.commit()
+    return db_analysis
 
 def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, result_data: dict = None) -> models.AnalysisResult | None:
     """Обновляет статус и результат анализа."""
-    db_analysis = db.query(models.AnalysisResult).filter(models.AnalysisResult.id == analysis_id).first()
+    # Используем with_for_update для блокировки строки, чтобы избежать гонки состояний
+    db_analysis = db.query(models.AnalysisResult).filter(models.AnalysisResult.id == analysis_id).with_for_update().first()
     if db_analysis:
         db_analysis.status = status
         if result_data:
@@ -56,5 +67,5 @@ def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, res
         if status in ["SUCCESS", "FAILED"]:
             db_analysis.completed_at = datetime.utcnow()
         db.commit()
-        db.refresh(db_analysis)
+        # db.refresh(db_analysis) не нужен после commit, так как сессия обновляет объект
     return db_analysis

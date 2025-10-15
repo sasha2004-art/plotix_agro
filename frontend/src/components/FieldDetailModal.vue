@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue';
 // Импортируем все необходимые UI компоненты
 import {
   Dialog,
@@ -13,6 +14,7 @@ import AccordionItem from '@/components/ui/AccordionItem.vue'
 import AccordionTrigger from '@/components/ui/AccordionTrigger.vue'
 import Button from '@/components/ui/Button.vue'
 import MapComponent from '@/components/MapComponent.vue'
+import analysisService from '@/services/analysisService'; // <-- Импортируем сервис
 
 const props = defineProps({
   field: {
@@ -26,6 +28,32 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:open'])
+
+// --- Новые переменные состояния ---
+const isFastAnalysisRunning = ref(false);
+const analysisError = ref(null);
+const analysisSuccessMessage = ref(null);
+
+// --- Новая функция ---
+const triggerFastAnalysis = async () => {
+  if (!props.field) return;
+
+  isFastAnalysisRunning.value = true;
+  analysisError.value = null;
+  analysisSuccessMessage.value = null;
+
+  try {
+    const response = await analysisService.startFastAnalysis(props.field.id);
+    analysisSuccessMessage.value = `Запрос на анализ (ID: ${response.data.task_id}) отправлен!`;
+    // Можно добавить toast/snackbar уведомление здесь
+  } catch (error) {
+    console.error("Ошибка при запуске быстрого анализа:", error);
+    analysisError.value = "Не удалось запустить анализ. Попробуйте снова.";
+  } finally {
+    isFastAnalysisRunning.value = false;
+  }
+};
+
 
 // Функция для закрытия окна
 const handleClose = () => {
@@ -51,7 +79,12 @@ const handleClose = () => {
               <p class="text-muted-foreground">
                 Этот раздел будет содержать графики распределения вегетационных индексов (NDVI, EVI, VARI).
               </p>
-              <Button>Запустить быстрый анализ</Button>
+              <!-- ИЗМЕНЕНИЕ: Рабочая кнопка с состоянием загрузки -->
+              <Button @click="triggerFastAnalysis" :disabled="isFastAnalysisRunning">
+                {{ isFastAnalysisRunning ? 'Запускается...' : 'Запустить быстрый анализ' }}
+              </Button>
+              <p v-if="analysisSuccessMessage" class="text-sm text-green-500 mt-2">{{ analysisSuccessMessage }}</p>
+              <p v-if="analysisError" class="text-sm text-destructive mt-2">{{ analysisError }}</p>
             </AccordionContent>
           </AccordionItem>
           <AccordionItem value="item-2">
@@ -74,11 +107,6 @@ const handleClose = () => {
       </div>
 
       <div class="flex-shrink-0 h-1/2 mt-4 rounded-lg overflow-hidden border">
-        <!-- 
-          Вот ключевое изменение: добавлено :read-only="true"
-          Теперь карта в модалке знает, что нужно скрыть кнопки рисования.
-          Также передаем selectedFieldId для подсветки.
-        -->
         <MapComponent
           :key="field.id"
           :fields="[field]"

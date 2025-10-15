@@ -1,7 +1,3 @@
-# backend/tasks.py
-
-# Вместо прямого импорта celery_app, мы получаем его через shared_task,
-# чтобы избежать циклических импортов.
 from celery import shared_task
 import time
 
@@ -9,25 +5,19 @@ import time
 # Реальная логика будет в ml_worker. Имена должны совпадать.
 
 @shared_task(name="run_fast_analysis_task")
-def run_fast_analysis_task(analysis_id: str):
+def trigger_fast_analysis_task(analysis_id: str, field_id: int, geometry: dict):
     """
     Эта функция-заглушка. Бэкенд будет вызывать ее, чтобы отправить
     задачу в очередь. ML-воркер будет слушать очередь и выполнять
     реальную задачу с таким же именем.
     """
-    print(f"Task for analysis_id: {analysis_id} has been sent to the queue.")
-    # Имитация того, что задача где-то выполняется
-    # В реальном воркере здесь будет ML-логика.
-    time.sleep(15) 
-    print(f"Task for analysis_id: {analysis_id} is notionally complete.")
-    # В будущем, ML-воркер после выполнения вызовет callback эндпоинт на бэкенде.
-    return f"Fast analysis complete for {analysis_id}"
+    print(f"Task {analysis_id} for field {field_id} has been sent to the queue.")
+    # Никакой логики здесь не нужно, это просто прокси
+    return f"Task {analysis_id} sent."
 
 
 @shared_task(name="run_detailed_analysis_task")
-def run_detailed_analysis_task(analysis_id: str):
+def trigger_detailed_analysis_task(analysis_id: str, field_id: int, geometry: dict):
     """Заглушка для детального анализа."""
-    print(f"Detailed task for analysis_id: {analysis_id} sent to queue.")
-    time.sleep(60)
-    print(f"Detailed task for analysis_id: {analysis_id} is notionally complete.")
-    return f"Detailed analysis complete for {analysis_id}"
+    print(f"Detailed task {analysis_id} for field {field_id} sent to queue.")
+    return f"Detailed task {analysis_id} sent."
