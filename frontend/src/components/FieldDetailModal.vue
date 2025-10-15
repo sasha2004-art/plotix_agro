@@ -1,7 +1,7 @@
 <!-- frontend/src/components/FieldDetailModal.vue -->
 <script setup>
 import { ref, watch } from 'vue';
-import { Icon } from '@iconify/vue'; // <-- Импортируем компонент иконки
+import { Icon } from '@iconify/vue';
 import {
   Dialog,
   DialogContent,
@@ -85,7 +85,10 @@ const formatDate = (isoString) => {
       </DialogHeader>
 
       <div class="flex-grow overflow-y-auto pr-4">
+        <!-- ВОЗВРАЩАЕМ АККОРДЕОН -->
         <Accordion type="single" collapsible class="w-full" default-value="'item-1'">
+          
+          <!-- Секция Быстрого анализа -->
           <AccordionItem value="item-1">
             <AccordionTrigger>Быстрый анализ</AccordionTrigger>
             <AccordionContent class="space-y-4">
@@ -100,7 +103,6 @@ const formatDate = (isoString) => {
               <div v-if="analysisState === 'success' && analysisResult" class="mt-4 p-4 border rounded-lg bg-secondary/50">
                 <h4 class="font-semibold text-lg mb-2">Анализ завершен</h4>
                 
-                <!-- Предупреждение о старом снимке -->
                 <div v-if="!analysisResult.is_recent" class="mb-4 p-3 bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 rounded-md text-sm">
                   <p>
                     <strong>Внимание:</strong> Свежий снимок без облаков не найден. Анализ проведен на основе ближайшего доступного снимка от <strong>{{ formatDate(analysisResult.image_date) }}</strong>.
@@ -122,7 +124,24 @@ const formatDate = (isoString) => {
 
             </AccordionContent>
           </AccordionItem>
-          <!-- Другие AccordionItem'ы -->
+          
+          <!-- Остальные секции аккордеона -->
+          <AccordionItem value="item-2">
+            <AccordionTrigger>История анализов</AccordionTrigger>
+            <AccordionContent>
+              <p class="text-muted-foreground">
+                Здесь будет таблица со всеми предыдущими анализами для этого поля.
+              </p>
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="item-3">
+            <AccordionTrigger>Настройки</AccordionTrigger>
+            <AccordionContent>
+              <p class="text-muted-foreground">
+                Здесь можно будет переименовать или удалить поле.
+              </p>
+            </AccordionContent>
+          </AccordionItem>
         </Accordion>
       </div>
 
