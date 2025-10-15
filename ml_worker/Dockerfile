@@ -42,4 +42,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
 USER appuser
 
 # Шаг 10: Указываем команду для запуска. Теперь она будет выполняться от имени 'appuser'.
-CMD ["celery", "-A", "celery_app", "worker", "--loglevel=info"]
+CMD ["celery", "-A", "celery_app", "worker", "--loglevel=info", "--concurrency=4"]
