@@ -4,12 +4,15 @@ const API_PREFIX = '/api/v1';
 
 export default {
   /**
-   * Запрашивает запуск быстрого анализа для указанного поля.
    * @param {number} fieldId ID поля.
-   * @returns {Promise} Promise от axios запроса.
+   * @param {number} searchDays Глубина поиска в днях.
    */
-  startFastAnalysis(fieldId) {
-    return apiClient.post(`${API_PREFIX}/analysis/fast/${fieldId}`);
+  startFastAnalysis(fieldId, searchDays) {
+    return apiClient.post(`${API_PREFIX}/analysis/fast/${fieldId}`, null, {
+      params: {
+        search_days: searchDays,
+      },
+    });
   },
 
   /**

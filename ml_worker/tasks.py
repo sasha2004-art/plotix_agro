@@ -38,24 +38,19 @@ def send_callback(analysis_id, status, result_data=None):
             print(f"[{analysis_id}] Response body: {e.response.text}")
 
 
-def find_best_sentinel2_item(geometry: dict) -> tuple[dict | None, bool]:
-    """
-    Ищет лучший снимок Sentinel-2.
-    Сначала ищет за последние 7 дней. Если не находит, ищет самый свежий
-    из доступных за все время.
-    Возвращает (объект item, флаг is_recent).
-    """
+def search_sentinel2_item(geometry: dict, search_days: int) -> dict | None:
+    """Ищет лучший снимок Sentinel-2 в заданном временном диапазоне."""
     stac_client = Client.open(STAC_API_URL)
     
-    # --- Попытка 1: Ищем идеальный снимок за последнюю неделю ---
-    recent_date = datetime.utcnow() - timedelta(days=7)
-    date_range = f"{recent_date.strftime('%Y-%m-%dT%H:%M:%SZ')}/{datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ')}"
-    
+    end_date = datetime.utcnow()
+    start_date = end_date - timedelta(days=search_days)
+    date_range = f"{start_date.strftime('%Y-%m-%dT%H:%M:%SZ')}/{end_date.strftime('%Y-%m-%dT%H:%M:%SZ')}"
+
     search_params = {
         "collections": ["sentinel-2-l2a"],
         "intersects": geometry,
         "datetime": date_range,
-        "query": {"eo:cloud_cover": {"lt": 25}}, # Для свежих снимков можно быть чуть строже
+        "query": {"eo:cloud_cover": {"lt": 40}}, # Единый порог облачности
         "sortby": [
             {"field": "properties.eo:cloud_cover", "direction": "asc"},
             {"field": "properties.datetime", "direction": "desc"}
@@ -66,48 +61,42 @@ def find_best_sentinel2_item(geometry: dict) -> tuple[dict | None, bool]:
     search_result = stac_client.search(**search_params)
     items = list(search_result.items())
     
-    if items:
-        print("Found a recent item from the last 7 days.")
-        return items[0], True # Возвращаем item и флаг is_recent = True
+    return items[0] if items else None
 
-    # --- Попытка 2: Если ничего не найдено, ищем лучший за все время ---
-    print("No recent item found. Searching for the best available item of all time...")
-    del search_params["datetime"] # Убираем ограничение по дате
-    search_params["query"] = {"eo:cloud_cover": {"lt": 60}} # Ослабляем требования к облачности
-
-    search_result = stac_client.search(**search_params)
-    items = list(search_result.items())
-
-    if items:
-        print("Found the best available older item.")
-        return items[0], False # Возвращаем item и флаг is_recent = False
-
-    return None, False
-
-
-@shared_task(name="run_fast_analysis_task", bind=True, max_retries=3)
-def run_fast_analysis_task(self, analysis_id: str, field_id: int, geometry: dict):
+# --- ГЛАВНОЕ ИЗМЕНЕНИЕ ---
+@shared_task(name="run_fast_analysis_task")
+def run_fast_analysis_task(analysis_id: str, field_id: int, geometry: dict, search_days: int):
+    """
+    Выполняет поиск снимка ТОЛЬКО за указанное количество дней.
+    """
+    print(f"[{analysis_id}] Received task for field {field_id}, searching last {search_days} days.")
+    
     try:
-        print(f"[{analysis_id}] Received fast analysis task for field {field_id}.")
-        item, is_recent = find_best_sentinel2_item(geometry)
+        item = search_sentinel2_item(geometry, search_days)
 
+        # Если снимок НЕ найден, отправляем специальный статус
         if not item:
-            raise ValueError("Не удалось найти подходящие спутниковые снимки для этого региона.")
+            print(f"[{analysis_id}] No imagery found for the last {search_days} days.")
+            result = {
+                "status": "not_found",
+                "message": f"Снимки за последние {search_days} дней не найдены."
+            }
+            send_callback(analysis_id, "SUCCESS", result)
+            return f"Analysis {analysis_id} finished: No imagery found."
 
+        # Если снимок найден, продолжаем как обычно
         cloud_cover = item.properties.get("eo:cloud_cover", "N/A")
         collected_date = item.properties["datetime"]
-        print(f"[{analysis_id}] Found imagery. Date: {collected_date}, Clouds: {cloud_cover}%, Recent: {is_recent}")
+        print(f"[{analysis_id}] Found imagery. Date: {collected_date}, Clouds: {cloud_cover}%")
         
-        print(f"[{analysis_id}] Simulating NDVI calculation...")
         avg_ndvi = round(np.random.uniform(0.2, 0.8), 3)
 
-        # Добавляем в результат новые данные для фронтенда
         result = {
+            "status": "found", # Добавляем статус для ясности
             "average_ndvi": avg_ndvi,
             "layer_url": f"/media/results/{analysis_id}/ndvi.tiff",
             "image_thumbnail": item.assets["thumbnail"].href,
             "image_date": collected_date,
-            "is_recent": is_recent,
             "cloud_cover": cloud_cover
         }
         
@@ -118,7 +107,4 @@ def run_fast_analysis_task(self, analysis_id: str, field_id: int, geometry: dict
         print(f"[{analysis_id}] FAILED. Error: {e}")
         error_result = {"error": str(e)}
         send_callback(analysis_id, "FAILED", error_result)
-        # Не будем повторять задачу, если снимки просто не найдены
-        if isinstance(e, ValueError):
-            return f"Task {analysis_id} failed permanently: {e}"
-        raise self.retry(exc=e, countdown=60)
+        raise

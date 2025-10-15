@@ -1,7 +1,7 @@
 import os
 import json
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, status, Header
+from fastapi import APIRouter, Depends, HTTPException, status, Header, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -33,6 +33,7 @@ class WorkerCallbackData(BaseModel):
 @router.post("/fast/{field_id}", response_model=schemas.AnalysisRequestResponse, status_code=status.HTTP_202_ACCEPTED)
 def start_fast_analysis(
     field_id: int,
+    search_days: int = Query(14, ge=1, le=365), 
     db: Session = Depends(get_db),
     current_user: schemas.UserOut = Depends(get_current_user)
 ):
@@ -64,9 +65,10 @@ def start_fast_analysis(
 
     # 3. Отправляем задачу в Celery, передавая все нужные данные
     celery_task = trigger_fast_analysis_task.delay(
-        str(analysis_record.id), # Наш внутренний ID анализа
+        str(analysis_record.id),
         field.id,
-        geometry_dict
+        geometry_dict,
+        search_days  # <-- Новый аргумент
     )
     
     # 4. Обновляем запись, добавляя ID задачи Celery
