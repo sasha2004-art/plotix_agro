@@ -1,4 +1,5 @@
 import json
+from datetime import datetime  # <-- ВОТ ЭТО ИЗМЕНЕНИЕ
 from pydantic import BaseModel, EmailStr, ConfigDict, validator
 from typing import Dict, Any
 from uuid import UUID
@@ -14,8 +15,7 @@ class UserOut(BaseModel):
     full_name: str
     email: EmailStr
     
-    # БЫЛО: class Config: orm_mode = True
-    model_config = ConfigDict(from_attributes=True) # СТАЛО
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ================= TOKEN SCHEMAS =================
@@ -41,9 +41,13 @@ class FieldOut(BaseModel):
             return json.loads(v)
         return v
 
-    # БЫЛО: class Config: orm_mode = True
-    model_config = ConfigDict(from_attributes=True) # СТАЛО
+    model_config = ConfigDict(from_attributes=True)
     
+class AnalysisRequestResponse(BaseModel):
+    message: str
+    task_id: UUID
+
+# ================= ANALYSIS SCHEMAS =================
 class AnalysisResultOut(BaseModel):
     id: UUID
     field_id: int
@@ -54,4 +58,3 @@ class AnalysisResultOut(BaseModel):
     completed_at: datetime | None
 
     model_config = ConfigDict(from_attributes=True)
-    
