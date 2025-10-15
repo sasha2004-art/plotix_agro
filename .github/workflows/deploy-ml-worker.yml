@@ -46,17 +46,20 @@ jobs:
       # Шаг 6: Копируем Docker-образ и файл .env на VPS
       - name: Copy files to VPS
         run: |
-          # Копируем Docker-образ
-          scp -o StrictHostKeyChecking=no ./plotix-agro-worker.tar ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:~/plotix-agro-worker.tar
+          # Копируем Docker-образ с опцией ServerAliveInterval
+          scp -o ServerAliveInterval=60 -o StrictHostKeyChecking=no ./plotix-agro-worker.tar ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:~/plotix-agro-worker.tar
+          
           # Создаем файл .env на сервере из секрета GitHub
-          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} 'echo "${{ secrets.ENV_FILE_CONTENT }}" > ~/.env'
+          ssh -o ServerAliveInterval=60 -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} 'echo "${{ secrets.ENV_FILE_CONTENT }}" > ~/.env'
       
       # Шаг 7: Развертывание на VPS
       - name: Deploy on VPS
         run: |
-          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << 'EOF'
+          # Используем ServerAliveInterval и здесь
+          ssh -o ServerAliveInterval=60 -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << 'EOF'
             # 1. Останавливаем и удаляем старый контейнер, если он существует
-            docker-compose down
+            # Используем || true, чтобы команда не завершалась с ошибкой, если контейнера нет
+            docker-compose down || true
             
             # 2. Загружаем новый Docker-образ из архива
             echo "Loading new Docker image..."
