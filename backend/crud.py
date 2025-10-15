@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload 
 import models
 
 # --- User CRUD ---
@@ -58,8 +58,16 @@ def update_celery_task_id(db: Session, analysis_id: uuid.UUID, celery_task_id: s
 
 def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, result_data: dict = None) -> models.AnalysisResult | None:
     """Обновляет статус и результат анализа."""
-    # Используем with_for_update для блокировки строки, чтобы избежать гонки состояний
-    db_analysis = db.query(models.AnalysisResult).filter(models.AnalysisResult.id == analysis_id).with_for_update().first()
+    
+    # 2. Изменяем запрос, чтобы он использовал joinedload
+    db_analysis = (
+        db.query(models.AnalysisResult)
+        .options(joinedload(models.AnalysisResult.field)) # <-- КЛЮЧЕВОЕ ИЗМЕНЕНИЕ
+        .filter(models.AnalysisResult.id == analysis_id)
+        .with_for_update()
+        .first()
+    )
+
     if db_analysis:
         db_analysis.status = status
         if result_data:
@@ -67,5 +75,4 @@ def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, res
         if status in ["SUCCESS", "FAILED"]:
             db_analysis.completed_at = datetime.utcnow()
         db.commit()
-        # db.refresh(db_analysis) не нужен после commit, так как сессия обновляет объект
     return db_analysis
