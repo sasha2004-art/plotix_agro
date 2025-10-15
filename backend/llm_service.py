@@ -46,7 +46,8 @@ async def get_interpretation_from_llm(statistics: dict) -> dict:
                     "content": prompt,
                 }
             ],
-            model="llama3-8b-8192",  # Используем быструю и бесплатную модель Llama 3 8B
+            # --- ИЗМЕНЕНИЕ ЗДЕСЬ ---
+            model="llama-3.1-8b-instant",  # Используем актуальную и быструю модель
             temperature=0.4,
             max_tokens=1024,
             top_p=1,
