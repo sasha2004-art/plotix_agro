@@ -6,3 +6,6 @@ pystac-client==0.7.6
 rasterio==1.3.9
 geopandas==0.14.3
 numpy==1.26.4
+scikit-image==0.22.0
+rioxarray==0.15.0
+xarray==2024.3.0
