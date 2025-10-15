@@ -1,5 +1,3 @@
-# backend/analysis.py
-
 import os
 import json
 from uuid import UUID
@@ -13,9 +11,103 @@ from database import SessionLocal
 from auth import get_current_user
 from tasks import trigger_fast_analysis_task, trigger_detailed_analysis_task
 from websocket_manager import manager
-from llm_service import get_interpretation_from_llm  # <-- НОВЫЙ ИМПОРТ
+from llm_service import get_interpretation_from_llm  # <-- Импорт нашего нового сервиса
 
-# ... остальная часть файла до эндпоинта /callback без изменений ...
+router = APIRouter(
+    prefix="/analysis",
+    tags=["Analysis"]
+)
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+        
+class WorkerCallbackData(BaseModel):
+    analysis_id: UUID
+    status: str
+    result_data: dict | None = None
+
+@router.post("/fast/{field_id}", response_model=schemas.AnalysisRequestResponse, status_code=status.HTTP_202_ACCEPTED)
+def start_fast_analysis(
+    field_id: int,
+    search_days: int = Query(14, ge=1, le=365), 
+    db: Session = Depends(get_db),
+    current_user: schemas.UserOut = Depends(get_current_user)
+):
+    """
+    Запускает быстрый анализ поля, создавая задачу в Celery.
+    """
+    field = crud.get_field_by_id(db, field_id)
+    if not field:
+        raise HTTPException(status_code=404, detail="Field not found")
+    
+    if field.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized to analyze this field")
+
+    analysis_record = crud.create_analysis_result(
+        db=db, 
+        field_id=field_id, 
+        analysis_type="FAST"
+    )
+    
+    try:
+        geometry_dict = json.loads(field.geometry)
+    except json.JSONDecodeError:
+        crud.update_analysis_status(db, analysis_id=analysis_record.id, status="FAILED", result_data={"error": "Invalid geometry format"})
+        raise HTTPException(status_code=500, detail="Could not parse field geometry.")
+
+    celery_task = trigger_fast_analysis_task.delay(
+        str(analysis_record.id),
+        field.id,
+        geometry_dict,
+        search_days
+    )
+    
+    crud.update_celery_task_id(db, analysis_id=analysis_record.id, celery_task_id=celery_task.id)
+
+    return {"message": "Fast analysis started", "task_id": analysis_record.id}
+
+
+@router.post("/detailed/{field_id}", response_model=schemas.AnalysisRequestResponse, status_code=status.HTTP_202_ACCEPTED)
+def start_detailed_analysis(
+    field_id: int,
+    db: Session = Depends(get_db),
+    current_user: schemas.UserOut = Depends(get_current_user)
+):
+    """
+    Запускает детальный анализ поля, создавая задачу в Celery.
+    """
+    field = crud.get_field_by_id(db, field_id)
+    if not field:
+        raise HTTPException(status_code=404, detail="Field not found")
+
+    if field.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized to analyze this field")
+
+    analysis_record = crud.create_analysis_result(
+        db=db, 
+        field_id=field_id, 
+        analysis_type="DETAILED"
+    )
+
+    try:
+        geometry_dict = json.loads(field.geometry)
+    except json.JSONDecodeError:
+        crud.update_analysis_status(db, analysis_id=analysis_record.id, status="FAILED", result_data={"error": "Invalid geometry format"})
+        raise HTTPException(status_code=500, detail="Could not parse field geometry.")
+
+    celery_task = trigger_detailed_analysis_task.delay(
+        str(analysis_record.id),
+        field.id,
+        geometry_dict
+    )
+    
+    crud.update_celery_task_id(db, analysis_id=analysis_record.id, celery_task_id=celery_task.id)
+    
+    return {"message": "Detailed analysis started", "task_id": analysis_record.id}
 
 @router.post("/callback", status_code=status.HTTP_200_OK)
 async def analysis_callback(
@@ -31,7 +123,7 @@ async def analysis_callback(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid worker token")
 
     # Получаем запись анализа из БД
-    analysis_record = crud.get_analysis_by_id(db, data.analysis_id) # Предполагается, что такая функция есть в crud
+    analysis_record = crud.get_analysis_by_id(db, data.analysis_id)
     if not analysis_record:
         print(f"Callback received for unknown analysis_id: {data.analysis_id}")
         return {"message": "Callback received for unknown analysis."}
@@ -45,42 +137,32 @@ async def analysis_callback(
             result_data=data.result_data
         )
         # Отправляем сообщение об ошибке
-        event_type = "detailed_analysis_complete" # или fast
+        event_type = "fast_analysis_complete" if analysis_record.analysis_type == 'FAST' else "detailed_analysis_complete"
         websocket_message = {"event": event_type, "task_id": str(data.analysis_id), "field_id": analysis_record.field_id, "status": "FAILED", "result": data.result_data}
         await manager.send_personal_message(json.dumps(websocket_message), analysis_record.field.owner_id)
         return {"message": "Callback for FAILED task processed."}
 
-    # --- НОВАЯ ЛОГИКА ДЛЯ ДЕТАЛЬНОГО АНАЛИЗА ---
+    # Логика для успешных результатов
+    final_result_data = data.result_data
+    
+    # Если это ДЕТАЛЬНЫЙ анализ, обогащаем его данными от LLM
     if analysis_record.analysis_type == 'DETAILED' and data.status == 'SUCCESS':
         print(f"[{data.analysis_id}] Received data from worker. Calling LLM for interpretation...")
-        
-        # 1. Асинхронно вызываем LLM
         interpretation = await get_interpretation_from_llm(data.result_data.get("statistics", {}))
-        
-        # 2. Дополняем результат данными от LLM
-        final_result_data = data.result_data
         final_result_data['interpretation'] = interpretation
-        
-        # 3. Сохраняем ПОЛНЫЙ результат в БД
-        updated_analysis = crud.update_analysis_status(
-            db, 
-            analysis_id=data.analysis_id,
-            status="SUCCESS",
-            result_data=final_result_data
-        )
-    else:
-        # Для FAST анализа или других случаев оставляем старую логику
-        updated_analysis = crud.update_analysis_status(
-            db, 
-            analysis_id=data.analysis_id,
-            status=data.status,
-            result_data=data.result_data
-        )
+    
+    # Обновляем запись в БД финальными данными
+    updated_analysis = crud.update_analysis_status(
+        db, 
+        analysis_id=data.analysis_id,
+        status=data.status,
+        result_data=final_result_data
+    )
 
     if not updated_analysis:
         return {"message": "Could not update analysis in DB."}
         
-    # 4. Отправляем уведомление пользователю через WebSocket
+    # Отправляем полный результат пользователю через WebSocket
     owner_id = updated_analysis.field.owner_id
     event_type = "fast_analysis_complete" if updated_analysis.analysis_type == 'FAST' else "detailed_analysis_complete"
     
