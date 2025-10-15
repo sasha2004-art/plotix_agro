@@ -6,26 +6,16 @@ from dotenv import load_dotenv
 import models
 import schemas
 from database import engine
-from auth import router as auth_router, get_current_user
+# 1. Импортируем НОВУЮ зависимость
+from auth import router as auth_router, get_current_user_ws
 from analysis import router as analysis_router
 from fields import router as fields_router
 from websocket_manager import manager 
 
-# Создание таблиц в БД
 models.Base.metadata.create_all(bind=engine)
-
 load_dotenv()
-
-app = FastAPI(
-    title="Plotix-Agro API",
-    version="1.0.0"
-)
-
-# Настройка CORS
-origins = [
-    os.getenv("CORS_ORIGIN", "http://localhost:5173"),
-]
-
+app = FastAPI(title="Plotix-Agro API", version="1.0.0")
+origins = [os.getenv("CORS_ORIGIN", "http://localhost:5173")]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -34,29 +24,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 1. Создаем главный роутер с префиксом /api/v1
 api_router = APIRouter(prefix="/api/v1")
-
-# 2. Включаем все роутеры ВНУТРЬ api_router
 api_router.include_router(auth_router)
 api_router.include_router(analysis_router)
-api_router.include_router(fields_router) # <-- Добавляем роутер полей
-
-# 3. Подключаем ТОЛЬКО главный роутер к основному приложению app
+api_router.include_router(fields_router)
 app.include_router(api_router)
 
-
-# Этот эндпоинт останется в корне, по адресу "/"
 @app.websocket("/ws")
-async def websocket_endpoint(websocket: WebSocket, user: schemas.UserOut = Depends(get_current_user)):
+# 2. Используем get_current_user_ws вместо get_current_user
+async def websocket_endpoint(websocket: WebSocket, user: schemas.UserOut = Depends(get_current_user_ws)):
     """
     Этот эндпоинт обрабатывает WebSocket соединения.
-    Фронтенд должен передать токен для аутентификации.
-    FastAPI хитро обрабатывает Depends для WebSocket, 
-    ожидая токен в query-параметре или куках.
-    Пример URL для подключения с фронтенда: ws://.../ws?token=...
-    Но так как мы используем стандартный auth, токен будет в заголовках,
-    и фронтенд-клиент должен его передать.
+    Фронтенд должен передать токен в query-параметре, например:
+    ws://.../ws?token=...
     """
     if not user:
         await websocket.close(code=1008)
@@ -66,12 +46,11 @@ async def websocket_endpoint(websocket: WebSocket, user: schemas.UserOut = Depen
     try:
         while True:
             # Просто держим соединение открытым
-            data = await websocket.receive_text()
+            await websocket.receive_text()
     except WebSocketDisconnect:
         manager.disconnect(user.id, websocket)
 
 
-# Этот эндпоинт останется в корне, по адресу "/"
 @app.get("/")
 def read_root():
     return {"message": "Welcome to Plotix-Agro Backend"}

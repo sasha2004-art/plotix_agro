@@ -2,7 +2,7 @@ import os
 from datetime import timedelta, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, WebSocket, Query # 1. Добавляем WebSocket и Query
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from jose import JWTError, jwt
@@ -11,6 +11,7 @@ from passlib.context import CryptContext
 import crud
 import schemas
 from database import SessionLocal
+
 
 # --- Конфигурация ---
 SECRET_KEY = os.getenv("SECRET_KEY", "your_default_secret_key")
@@ -68,6 +69,27 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], db: Se
     user = crud.get_user_by_email(db, email=email)
     if user is None:
         raise credentials_exception
+    return user
+
+async def get_current_user_ws(
+    token: str | None = Query(None),
+    db: Session = Depends(get_db)
+):
+    """
+    Проверяет JWT токен, переданный в query-параметре ?token=... 
+    и возвращает пользователя. Используется для WebSocket.
+    """
+    if token is None:
+        return None
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        email: str = payload.get("sub")
+        if email is None:
+            return None
+    except JWTError:
+        return None
+    
+    user = crud.get_user_by_email(db, email=email)
     return user
 
 
