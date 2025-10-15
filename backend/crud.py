@@ -60,7 +60,6 @@ def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, res
     db_analysis = (
         db.query(models.AnalysisResult)
         .filter(models.AnalysisResult.id == analysis_id)
-        .options(joinedload(models.AnalysisResult.field)) # Загружаем связанное поле
         .with_for_update()
         .first()
     )
@@ -71,21 +70,22 @@ def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, res
             db_analysis.result_data = result_data
         if status in ["SUCCESS", "FAILED"]:
             db_analysis.completed_at = datetime.utcnow()
-
-        # --- НАЧАЛО ИЗМЕНЕНИЙ ---
-        # Если анализ ДЕТАЛЬНЫЙ и УСПЕШНЫЙ, обновляем статус на самом поле
+        
+        # Шаг 2: Если анализ ДЕТАЛЬНЫЙ и УСПЕШНЫЙ, обновляем статус на самом поле
         if (
             status == "SUCCESS" 
             and db_analysis.analysis_type == "DETAILED" 
             and result_data 
             and 'health_status' in result_data
         ):
-            # db_analysis.field уже загружен благодаря joinedload
+            # SQLAlchemy автоматически "лениво" загрузит связанное поле по db_analysis.field
             if db_analysis.field:
                 db_analysis.field.last_health_status = result_data['health_status']
-        # --- КОНЕЦ ИЗМЕНЕНИЙ ---
 
+        # Шаг 3: Коммитим изменения. После этого блокировка снимается.
         db.commit()
+        
+        # Шаг 4: Обновляем объект в сессии, чтобы он содержал все последние данные.
         db.refresh(db_analysis) 
 
     return db_analysis
