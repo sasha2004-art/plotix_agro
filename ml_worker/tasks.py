@@ -26,7 +26,6 @@ warnings.filterwarnings("ignore", category=rasterio.errors.NotGeoreferencedWarni
 
 # --- Вспомогательные функции (без изменений) ---
 def send_callback(analysis_id, status, result_data=None):
-    # ... код без изменений
     if not CALLBACK_URL or not WORKER_TOKEN:
         print(f"[{analysis_id}] ERROR: CALLBACK_URL or WORKER_TOKEN not configured.")
         return
@@ -34,7 +33,8 @@ def send_callback(analysis_id, status, result_data=None):
     headers = {"X-Worker-Token": WORKER_TOKEN, "Content-Type": "application/json"}
     try:
         print(f"[{analysis_id}] Sending callback to {CALLBACK_URL} with status {status}.")
-        response = requests.post(CALLBACK_URL, json=payload, headers=headers)
+        # --- ИЗМЕНЕНИЕ ЗДЕСЬ: добавляем timeout=30 ---
+        response = requests.post(CALLBACK_URL, json=payload, headers=headers, timeout=30)
         response.raise_for_status()
         print(f"[{analysis_id}] Callback sent successfully.")
     except requests.exceptions.RequestException as e:
@@ -54,13 +54,12 @@ def search_sentinel2_item(geometry: dict, search_days: int = 90) -> dict | None:
     search_result = stac_client.search(**search_params)
     items = search_result.item_collection()
     return items[0] if items else None
-
 def download_and_clip_one_band(band_info: tuple, geometry: list, analysis_id: str):
-    # ... код без изменений
     band_name, band_href = band_info
     print(f"[{analysis_id}] --> Starting download for '{band_name}' band...")
     with rioxarray.open_rasterio(band_href) as rds:
-        clipped = rds.rio.clip(geometry, drop=True).squeeze()
+        clipped = rds.rio.clip(geometry, crs="EPSG:4326", drop=True).squeeze()
+        
         data = clipped.values.astype(float)
         data[data == clipped.rio.nodata] = np.nan
     print(f"[{analysis_id}] <-- Finished download for '{band_name}' band.")
