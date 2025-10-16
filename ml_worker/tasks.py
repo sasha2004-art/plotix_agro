@@ -196,9 +196,10 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
                 if not analysis_data.get("statistics"):
                     raise ValueError("Не удалось рассчитать статистику для этого снимка.")
                 
-                health_status = determine_health_status(analysis_data["statistics"])
+                thumbnail_asset = item.assets.get("thumbnail")
                 
-                thumbnail_url = item.assets.get("thumbnail", {}).href
+                # Теперь безопасно получаем URL, если 'thumbnail_asset' не пустой
+                thumbnail_url = thumbnail_asset['href'] if thumbnail_asset else None
                 thumbnail_base64 = None
                 if not thumbnail_url:
                     print(f"[{analysis_id}] No thumbnail asset found. Generating our own.")
