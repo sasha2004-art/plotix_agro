@@ -175,7 +175,6 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
         health_status = determine_health_status(analysis_data["statistics"])
         
         final_result = {
-            # <-- ВОЗВРАЩАЕМ СКОРРЕКТИРОВАННУЮ ГЕОМЕТРИЮ В РЕЗУЛЬТАТ ---
             "corrected_geometry": mapping(shape(corrected_geometry)),
             "statistics": analysis_data["statistics"],
             "charts": analysis_data["charts"],
@@ -183,7 +182,9 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
             "source_image": {
                 "id": item.id,
                 "datetime": item.properties['datetime'],
-                "cloud_cover": item.properties['eo:cloud_cover']
+                "cloud_cover": item.properties['eo:cloud_cover'],
+                # --- ДОБАВЛЕННАЯ СТРОКА ---
+                "thumbnail_url": item.assets["thumbnail"].href 
             }
         }
         
@@ -195,6 +196,7 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
         error_result = {"error": str(e)}
         send_callback(analysis_id, "FAILED", error_result)
         raise self.retry(exc=e)
+
 
 
 @shared_task(name="run_fast_analysis_task")
