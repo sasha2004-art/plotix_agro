@@ -37,6 +37,14 @@ const isHistoryLoading = ref(false);
 const activeAccordionItem = ref('item-detailed');
 const activeChart = ref('ndvi'); // ndvi, evi, ndwi, vari
 
+// --- НОВЫЙ БЛОК: ОПИСАНИЯ МЕТРИК ДЛЯ ПОДСКАЗОК ---
+const metrics = ref([
+  { id: 'ndvi', label: 'NDVI', description: 'NDVI (Индекс вегетации): Оценивает здоровье и густоту растительности. Высокие значения указывают на здоровые растения.' },
+  { id: 'evi', label: 'EVI', description: 'EVI (Улучшенный индекс вегетации): Похож на NDVI, но более чувствителен к изменениям в густой листве и менее подвержен атмосферным искажениям.' },
+  { id: 'ndwi', label: 'NDWI', description: 'NDWI (Индекс влажности): Определяет содержание воды в растениях. Помогает выявить стресс от засухи или переувлажнение.' },
+  { id: 'vari', label: 'VARI', description: 'VARI (Видимый индекс): Оценивает "зеленость" растительности в видимом спектре, устойчив к атмосферным помехам.' }
+]);
+
 // --- Вычисляемые свойства ---
 const statusInfo = computed(() => {
   const status = detailedAnalysisResult.value?.health_status;
@@ -212,12 +220,21 @@ watch(websocketService.lastMessage, (newMessage) => {
           <AccordionItem value="item-charts" v-if="detailedAnalysisState === 'success' && detailedAnalysisResult">
             <AccordionTrigger class="text-lg">Детальная статистика</AccordionTrigger>
             <AccordionContent class="pt-4 space-y-4">
+              <!-- --- ИЗМЕНЕННЫЙ БЛОК С КНОПКАМИ И ПОДСКАЗКАМИ --- -->
               <div class="flex gap-2">
-                <Button :variant="activeChart === 'ndvi' ? 'default' : 'outline'" @click="activeChart = 'ndvi'">NDVI</Button>
-                <Button :variant="activeChart === 'evi' ? 'default' : 'outline'" @click="activeChart = 'evi'">EVI</Button>
-                <Button :variant="activeChart === 'ndwi' ? 'default' : 'outline'" @click="activeChart = 'ndwi'">NDWI</Button>
-                <Button :variant="activeChart === 'vari' ? 'default' : 'outline'" @click="activeChart = 'vari'">VARI</Button>
+                <div v-for="metric in metrics" :key="metric.id" class="relative group">
+                  <Button
+                    :variant="activeChart === metric.id ? 'default' : 'outline'"
+                    @click="activeChart = metric.id"
+                  >
+                    {{ metric.label }}
+                  </Button>
+                  <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-card border rounded-lg shadow-lg text-sm text-foreground opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                    {{ metric.description }}
+                  </div>
+                </div>
               </div>
+              <!-- --- КОНЕЦ ИЗМЕНЕННОГО БЛОКА --- -->
               <HistogramChart 
                 :key="activeChart"
                 :histogram-data="chartData" 
