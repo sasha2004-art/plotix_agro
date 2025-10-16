@@ -17,3 +17,4 @@ celery_app = Celery(
     # ВАЖНО: Указываем Celery, где искать файл с реализацией задач
     include=['tasks'] 
 )
+ 
