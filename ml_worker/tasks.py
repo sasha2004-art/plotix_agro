@@ -16,8 +16,8 @@ import planetary_computer
 
 import numpy as np
 import rasterio
-from skimage import exposure # <-- Новый импорт для улучшения изображения
-from base64 import b64encode # <-- Новый импорт для кодирования
+from skimage import exposure
+from base64 import b64encode
 from skimage.measure import label, regionprops
 from shapely.geometry import shape, mapping
 
@@ -85,14 +85,12 @@ def load_clipped_bands_parallel(band_hrefs: dict, geometry: dict, analysis_id: s
 
 def perform_cv_correction(bands: dict, user_geometry: dict, analysis_id: str) -> dict:
     """
-    **ВОССТАНОВЛЕННАЯ ФУНКЦИЯ.**
     Уточняет геометрию поля на основе NDVI, чтобы исключить не-вегетирующие участки.
     """
     print(f"[{analysis_id}] Step A: Performing CV geometry correction.")
     red, nir = bands['red'], bands['nir']
     np.seterr(divide='ignore', invalid='ignore')
     ndvi = (nir - red) / (nir + red)
-    # Создаем маску, где NDVI > 0.3 (уверенная растительность)
     vegetation_mask = np.where(ndvi > 0.3, 1, 0).astype(np.uint8)
     
     labeled_mask = label(vegetation_mask)
@@ -101,8 +99,6 @@ def perform_cv_correction(bands: dict, user_geometry: dict, analysis_id: str) ->
         print(f"[{analysis_id}] Warning: No significant vegetation found for CV correction. Using original geometry.")
         return user_geometry
         
-    # В этой упрощенной версии мы просто возвращаем исходную геометрию,
-    # но в будущем здесь можно будет реализовать поиск крупнейшего контура и возврат его геометрии.
     print(f"[{analysis_id}] CV correction finished.")
     return user_geometry
 
@@ -143,48 +139,28 @@ def determine_health_status(stats: dict) -> str:
     return "POOR"
 
 
-# --- НОВАЯ ВСПОМОГАТЕЛЬНАЯ ФУНКЦИЯ ---
 def create_rgb_thumbnail_base64(bands: dict) -> str | None:
     """Создает RGB-изображение из каналов и кодирует его в Base64."""
     try:
         r, g, b = bands['red'], bands['green'], bands['blue']
-        
-        # Убираем NaN значения, заменяя их на 0, чтобы не было ошибок
         r, g, b = np.nan_to_num(r), np.nan_to_num(g), np.nan_to_num(b)
-
-        # Складываем каналы в один 3D-массив (высота, ширина, каналы)
         rgb = np.dstack((r, g, b))
-
-        # Улучшаем контрастность изображения, "растягивая" гистограмму
-        # Обрезаем экстремальные значения (самые яркие и темные 2%)
         p2, p98 = np.percentile(rgb, (2, 98))
         rgb_enhanced = exposure.rescale_intensity(rgb, in_range=(p2, p98))
-
-        # Преобразуем данные в 8-битный формат (0-255), который понятен для изображений
         rgb_8bit = (rgb_enhanced * 255).astype(np.uint8)
-
-        # Создаем изображение с помощью Pillow
         img = Image.fromarray(rgb_8bit, 'RGB')
-        
-        # Сохраняем изображение в памяти в формате JPEG
         buffer = io.BytesIO()
         img.save(buffer, format="JPEG", quality=85)
-        
-        # Кодируем байты в Base64 и возвращаем строку
         base64_str = b64encode(buffer.getvalue()).decode('utf-8')
-        
         return f"data:image/jpeg;base64,{base64_str}"
-
     except Exception as e:
         print(f"WARNING: Could not generate thumbnail. Reason: {e}")
         return None
-
 
 # --- Основная задача Celery ---
 
 @shared_task(name="run_detailed_analysis_task", bind=True, default_retry_delay=60, max_retries=3)
 def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: dict):
-    # --- ИЗМЕНЕНИЯ ЗДЕСЬ: Основная логика обернута в try/except ---
     try:
         print(f"[{analysis_id}] Received detailed analysis task for field {field_id}.")
         
@@ -193,12 +169,11 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
             modifier=planetary_computer.sign_inplace,
         )
         
-        # --- ИЗМЕНЕНИЕ: Ищем 5 последних снимков, а не 1 ---
         search = catalog.search(
             collections=["sentinel-2-l2a"], intersects=geometry,
             query={"eo:cloud_cover": {"lt": 20}},
             sortby=[{"field": "datetime", "direction": "desc"}],
-            limit=5 # Запрашиваем 5 кандидатов на случай, если первые повреждены
+            limit=5
         )
         
         items = list(search.items())
@@ -206,33 +181,59 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
             raise ValueError("Не найдено подходящих спутниковых снимков за последнее время.")
 
         analysis_successful = False
-        # --- ИЗМЕНЕНИЕ: Запускаем цикл для перебора найденных снимков ---
+        final_result_data = None
+        
         for item in items:
             try:
                 print(f"[{analysis_id}] Attempting to process image: {item.id} from {item.properties['datetime']}")
-
                 band_mapping = {'blue': 'B02', 'green': 'B03', 'red': 'B04', 'nir': 'B08'}
                 band_hrefs = {name: item.assets[asset].href for name, asset in band_mapping.items()}
                 
-                # Попытка загрузить данные. Если снимок поврежден, здесь произойдет ошибка.
                 clipped_bands = load_clipped_bands_parallel(band_hrefs, geometry, analysis_id)
-
                 corrected_geometry = perform_cv_correction(clipped_bands, geometry, analysis_id)
                 analysis_data = calculate_indices_and_stats(clipped_bands, analysis_id)
                 
                 if not analysis_data.get("statistics"):
-                    # Эта ошибка не связана с повреждением, просто нет данных
                     raise ValueError("Не удалось рассчитать статистику для этого снимка.")
                 
                 health_status = determine_health_status(analysis_data["statistics"])
                 
-                # --- ИЗМЕНЕНИЯ ЗДЕСЬ ---
-                thumbnail_url = None
+                thumbnail_url = item.assets.get("thumbnail", {}).href
                 thumbnail_base64 = None
-
-                thumbnail_asset = item.assets.get("thumbnail")
-                if thumbnail_asset:
-                    thumbnail_url = thumbnail_asset.href
-                else:
-                    # Если готовой миниатюры нет, генерируем свою
+                if not thumbnail_url:
                     print(f"[{analysis_id}] No thumbnail asset found. Generating our own.")
+                    thumbnail_base64 = create_rgb_thumbnail_base64(clipped_bands)
+
+                # Собираем финальный результат
+                final_result_data = {
+                    **analysis_data,
+                    "health_status": health_status,
+                    "source_image": {
+                        "id": item.id,
+                        "datetime": item.properties['datetime'],
+                        "cloud_cover": item.properties.get('eo:cloud_cover'),
+                        "thumbnail_url": thumbnail_url,
+                        "thumbnail_base64": thumbnail_base64
+                    }
+                }
+                
+                analysis_successful = True
+                print(f"[{analysis_id}] Successfully processed image {item.id}. Analysis complete.")
+                break  # Выходим из цикла, так как нашли и обработали подходящий снимок
+            
+            except Exception as e:
+                print(f"[{analysis_id}] WARNING: Could not process item {item.id}. Reason: {e}. Trying next available image.")
+                continue # Переходим к следующему снимку
+
+        if not analysis_successful:
+             raise ValueError("Не удалось обработать ни один из 5 последних доступных снимков.")
+
+        send_callback(analysis_id, "SUCCESS", final_result_data)
+
+    except Exception as e:
+        print(f"[{analysis_id}] FATAL ERROR in task: {e}")
+        error_message = f"Произошла непредвиденная ошибка: {e}"
+        send_callback(analysis_id, "FAILED", {"error": error_message})
+        # Вместо прямого вызова self.retry, Celery автоматически повторит задачу
+        # при возникновении исключения, если настроено
+        raise e # Перевыбрасываем исключение для механизма повторов Celery
