@@ -21,6 +21,8 @@ from base64 import b64encode
 from skimage.measure import label, regionprops
 from shapely.geometry import shape, mapping
 
+from health_classifier import predict_health_status
+
 # --- Конфигурация ---
 STAC_API_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
 CALLBACK_URL = os.getenv("BACKEND_CALLBACK_URL")
@@ -131,14 +133,6 @@ def calculate_indices_and_stats(bands: dict, analysis_id: str) -> dict:
     return {"statistics": statistics, "charts": charts}
 
 
-def determine_health_status(stats: dict) -> str:
-    """Определяет общий статус здоровья поля на основе среднего NDVI."""
-    ndvi_mean = stats.get('ndvi', {}).get('mean', 0)
-    if ndvi_mean > 0.65: return "GOOD"
-    if ndvi_mean > 0.4: return "NEEDS_ATTENTION"
-    return "POOR"
-
-
 def create_rgb_thumbnail_base64(bands: dict) -> str | None:
     """Создает RGB-изображение из каналов и кодирует его в Base64."""
     try:
@@ -197,8 +191,9 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
                     raise ValueError("Не удалось рассчитать статистику для этого снимка.")
 
                 # --- ИЗМЕНЕНИЕ ЗДЕСЬ ---
-                # Вызываем функцию для определения статуса и сохраняем результат
-                health_status = determine_health_status(analysis_data.get("statistics", {}))
+                # Вызываем функцию нейросетевого классификатора и сохраняем ответ
+                health_prediction = predict_health_status(analysis_data.get("statistics", {}))
+                health_status = health_prediction["label"]
                 
                 thumbnail_asset = item.assets.get("thumbnail")
                 
@@ -212,6 +207,11 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
                 final_result_data = {
                     **analysis_data,
                     "health_status": health_status,
+                    "health_model": {
+                        "model_version": health_prediction["model_version"],
+                        "probabilities": health_prediction["probabilities"],
+                        "features": health_prediction.get("features", {})
+                    },
                     "source_image": {
                         "id": item.id,
                         "datetime": item.properties['datetime'],

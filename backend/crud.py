@@ -21,10 +21,11 @@ def get_field_by_id(db: Session, field_id: int):
 def get_fields_by_owner(db: Session, owner_id: int):
     return db.query(models.Field).filter(models.Field.owner_id == owner_id).all()
 
-def create_field(db: Session, owner_id: int, name: str, geometry: str, area_hectares: float):
+def create_field(db: Session, owner_id: int, name: str, crop: str | None, geometry: str, area_hectares: float):
     db_field = models.Field(
         owner_id=owner_id, 
         name=name, 
+        crop=crop,
         geometry=geometry, 
         area_hectares=area_hectares
     )

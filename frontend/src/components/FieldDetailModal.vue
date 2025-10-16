@@ -60,6 +60,22 @@ const statusInfo = computed(() => {
   }
 });
 
+const cropLabel = computed(() => {
+  const crop = props.field?.crop?.trim();
+  return crop ? crop : 'Культура не указана';
+});
+
+const modelProbabilities = computed(() => {
+  const probabilities = detailedAnalysisResult.value?.health_model?.probabilities;
+  if (!probabilities) {
+    return null;
+  }
+  return Object.entries(probabilities).map(([label, probability]) => ({
+    label,
+    value: Number(probability),
+  }));
+});
+
 const chartData = computed(() => {
   return detailedAnalysisResult.value?.charts?.[`${activeChart.value}_histogram`] || [];
 });
@@ -146,7 +162,9 @@ watch(websocketService.lastMessage, (newMessage) => {
     <DialogContent class="max-w-4xl h-[90vh] flex flex-col">
       <DialogHeader>
         <DialogTitle class="text-2xl">{{ field.name }}</DialogTitle>
-        <DialogDescription>{{ field.area_hectares.toFixed(2) }} га.</DialogDescription>
+        <DialogDescription>
+          {{ field.area_hectares.toFixed(2) }} га · {{ cropLabel }}
+        </DialogDescription>
       </DialogHeader>
 
       <div class="flex-grow overflow-y-auto pr-4 space-y-4">
@@ -200,6 +218,14 @@ watch(websocketService.lastMessage, (newMessage) => {
                     <div>
                       <h4 class="font-semibold text-primary mb-1">Выводы:</h4>
                       <p class="text-muted-foreground">{{ detailedAnalysisResult.interpretation.summary }}</p>
+                    </div>
+                    <div v-if="modelProbabilities" class="space-y-1">
+                      <h4 class="font-semibold text-primary">Вероятности модели:</h4>
+                      <ul class="text-sm text-muted-foreground space-y-0.5">
+                        <li v-for="item in modelProbabilities" :key="item.label">
+                          {{ item.label }} — {{ (item.value * 100).toFixed(1) }}%
+                        </li>
+                      </ul>
                     </div>
                     <div>
                       <h4 class="font-semibold text-primary mb-2">Рекомендации:</h4>

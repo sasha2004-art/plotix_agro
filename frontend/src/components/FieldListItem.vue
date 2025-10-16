@@ -28,6 +28,11 @@ const formattedDate = computed(() => {
   }
   return new Date(props.field.last_analysis_at).toLocaleDateString('ru-RU');
 });
+
+const cropLabel = computed(() => {
+  const crop = props.field.crop?.trim();
+  return crop ? crop : 'Культура не указана';
+});
 </script>
 
 <template>
@@ -37,6 +42,7 @@ const formattedDate = computed(() => {
       <div>
         <h3 class="font-semibold text-foreground">{{ field.name }}</h3>
         <p class="text-sm text-muted-foreground">{{ field.area_hectares.toFixed(2) }} га</p>
+        <p class="text-sm text-muted-foreground">{{ cropLabel }}</p>
         <p class="text-sm text-muted-foreground mt-1">Последний анализ: {{ formattedDate }}</p>
       </div>
     </div>

@@ -12,8 +12,8 @@
           <CardDescription>Задайте название для выделенной области.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form @submit.prevent="handleCreateField" class="flex items-end space-x-4">
-            <div class="flex-grow">
+          <form @submit.prevent="handleCreateField" class="flex flex-wrap items-end gap-4">
+            <div class="flex-1 min-w-[160px]">
               <Label for="fieldName">Название поля</Label>
               <Input
                 id="fieldName"
@@ -22,8 +22,24 @@
                 required
               />
             </div>
-            <Button type="submit" :disabled="isSaving">{{ isSaving ? "Сохранение..." : "Сохранить" }}</Button>
-            <Button variant="ghost" @click="cancelCreation">Отмена</Button>
+            <div class="flex-1 min-w-[160px]">
+              <Label for="fieldCrop">Культура</Label>
+              <Input
+                id="fieldCrop"
+                list="fieldCropOptions"
+                v-model="newFieldCrop"
+                placeholder="Например, 'Пшеница'"
+                required
+                autocomplete="off"
+              />
+              <datalist id="fieldCropOptions">
+                <option v-for="crop in filteredCropOptions" :key="crop" :value="crop" />
+              </datalist>
+            </div>
+            <div class="flex items-center gap-2">
+              <Button type="submit" :disabled="isSaving">{{ isSaving ? "Сохранение..." : "Сохранить" }}</Button>
+              <Button variant="ghost" type="button" @click="cancelCreation">Отмена</Button>
+            </div>
           </form>
           <p v-if="error" class="text-destructive text-sm mt-2">{{ error }}</p>
         </CardContent>
@@ -72,7 +88,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from "vue";
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import MapComponent from "@/components/MapComponent.vue";
 import FieldListItem from "@/components/FieldListItem.vue"; // <-- ИЗМЕНЕНО
 import FieldListItemSkeleton from "@/components/FieldListItemSkeleton.vue"; // <-- ИЗМЕНЕНО
@@ -87,6 +103,7 @@ import CardContent from "@/components/ui/CardContent.vue";
 import CardDescription from "@/components/ui/CardDescription.vue";
 import CardHeader from "@/components/ui/CardHeader.vue";
 import CardTitle from "@/components/ui/CardTitle.vue";
+import { cropOptions } from "@/lib/crops";
 
 // --- Переменные состояния компонента ---
 const fields = ref([]);
@@ -95,9 +112,18 @@ const isSaving = ref(false);
 const error = ref(null);
 const newGeometry = ref(null);
 const newFieldName = ref("");
+const newFieldCrop = ref("");
 const isCreationMode = ref(false);
 const isModalOpen = ref(false);
 const selectedFieldForModal = ref(null);
+
+const filteredCropOptions = computed(() => {
+  const query = newFieldCrop.value.trim().toLowerCase();
+  if (!query) {
+    return cropOptions;
+  }
+  return cropOptions.filter((crop) => crop.toLowerCase().includes(query)).slice(0, 10);
+});
 
 // --- Функции ---
 const openFieldModal = (field) => {
@@ -138,16 +164,18 @@ const handlePolygonDrawn = (geometry) => {
 const cancelCreation = () => {
   newGeometry.value = null;
   newFieldName.value = "";
+  newFieldCrop.value = "";
   isCreationMode.value = false;
 };
 
 const handleCreateField = async () => {
-  if (!newFieldName.value.trim() || !newGeometry.value) return;
+  if (!newFieldName.value.trim() || !newFieldCrop.value.trim() || !newGeometry.value) return;
   try {
     isSaving.value = true;
     error.value = null;
     await fieldService.createField({
       name: newFieldName.value,
+      crop: newFieldCrop.value,
       geometry: newGeometry.value,
     });
     cancelCreation();

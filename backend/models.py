@@ -26,6 +26,7 @@ class Field(Base):
     id = Column(Integer, primary_key=True, index=True)
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     name = Column(String(100), nullable=False)
+    crop = Column(String(80), nullable=True)
     geometry = Column(Text, nullable=False)
     area_hectares = Column(Float, nullable=False)
     created_at = Column(DateTime, server_default=func.now())

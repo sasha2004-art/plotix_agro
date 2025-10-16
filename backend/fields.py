@@ -58,6 +58,7 @@ def create_field(
         db=db,
         owner_id=current_user.id,
         name=field_data.name,
+        crop=field_data.crop,
         geometry=geometry_str,
         area_hectares=area
     )

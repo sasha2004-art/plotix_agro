@@ -1,6 +1,6 @@
 import json
 from datetime import datetime
-from pydantic import BaseModel, EmailStr, ConfigDict, validator
+from pydantic import BaseModel, EmailStr, ConfigDict, validator, field_validator
 from typing import Dict, Any, Optional
 from uuid import UUID
 
@@ -27,11 +27,21 @@ class Token(BaseModel):
 class FieldCreate(BaseModel):
     name: str
     geometry: Dict[str, Any]
+    crop: str
+
+    @field_validator("crop")
+    @classmethod
+    def crop_must_not_be_blank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Crop must not be empty")
+        return cleaned
 
 class FieldOut(BaseModel):
     id: int
     owner_id: int
     name: str
+    crop: Optional[str] = None
     geometry: Dict[str, Any]
     area_hectares: float
     last_health_status: Optional[str] = None

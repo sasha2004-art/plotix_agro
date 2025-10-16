@@ -26,6 +26,11 @@ const statusInfo = computed(() => {
       return { text: 'Нет данных', variant: 'secondary' };
   }
 });
+
+const cropLabel = computed(() => {
+  const crop = props.field.crop?.trim();
+  return crop ? crop : 'Культура не указана';
+});
 </script>
 
 <template>
@@ -37,7 +42,9 @@ const statusInfo = computed(() => {
           {{ statusInfo.text }}
         </Badge> 
       </div>
-      <CardDescription class="pt-1">{{ field.area_hectares.toFixed(2) }} га</CardDescription>
+      <CardDescription class="pt-1">
+        {{ field.area_hectares.toFixed(2) }} га · {{ cropLabel }}
+      </CardDescription>
     </CardHeader>
   </Card>
 </template>
