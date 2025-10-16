@@ -12,7 +12,7 @@ jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     steps:
-      # ... шаги 1-6 остаются без изменений ...
+      # ... шаги 1-6 (сборка, копирование) остаются без изменений ...
       - name: Checkout code
         uses: actions/checkout@v3
 
@@ -39,31 +39,37 @@ jobs:
           scp -o ServerAliveInterval=60 -o StrictHostKeyChecking=no ./plotix-agro-worker.tar ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:~/plotix-agro-worker.tar
           ssh -o ServerAliveInterval=60 -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} 'echo "${{ secrets.ENV_FILE_CONTENT }}" > ~/.env'
       
-      # Шаг 7: Развертывание на VPS (ЗДЕСЬ ИЗМЕНЕНИЯ)
-      - name: Deploy on VPS with Zero Downtime
+      # --- ИЗМЕНЕНИЯ ЗДЕСЬ ---
+      - name: Deploy on VPS (Robust Down/Up Strategy)
         run: |
           ssh -o ServerAliveInterval=60 -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << 'EOF'
             # 1. Загружаем новый Docker-образ из архива
             echo "Loading new Docker image..."
             docker load < ~/plotix-agro-worker.tar
             
-            # 2. ЗАПУСКАЕМ ОБНОВЛЕНИЕ. Docker Compose сам создаст новый контейнер и заменит старый.
-            #    Команда `docker-compose down` БОЛЬШЕ НЕ НУЖНА.
-            echo "Starting container with Docker Compose (this will replace the old one)..."
+            # 2. СНАЧАЛА ПОЛНОСТЬЮ ОСТАНАВЛИВАЕМ И УДАЛЯЕМ СТАРЫЙ КОНТЕЙНЕР
+            # Это предотвращает ошибку 'ContainerConfig'
+            echo "Stopping and removing old container if it exists..."
+            docker-compose down
+            
+            # 3. ТЕПЕРЬ ЗАПУСКАЕМ НОВЫЙ КОНТЕЙНЕР С ЧИСТОГО ЛИСТА
+            echo "Starting new container with Docker Compose..."
             docker-compose up -d
             
-            # 3. Удаляем старые, неиспользуемые образы Docker, чтобы освободить место
+            # 4. Удаляем старые, неиспользуемые образы Docker, чтобы освободить место
             echo "Pruning old Docker images..."
             docker image prune -f
             
-            # 4. Удаляем архив, чтобы он не занимал место
+            # 5. Удаляем архив, чтобы он не занимал место
             rm ~/plotix-agro-worker.tar
             
             echo "Deployment successful!"
           EOF
           
-      - name: Display Container Logs for Verification
+      # Шаг для стриминга логов остается без изменений
+      - name: Stream Container Logs for 60 Seconds for Verification
         run: |
           echo "Waiting 5 seconds for the container to initialize..."
           sleep 5
-          ssh -o ServerAliveInterval=60 -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "docker-compose logs --tail=50"
+          echo "Starting to stream logs for 60 seconds..."
+          ssh -o ServerAliveInterval=60 -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "docker-compose logs -f --tail=50 & PID=\$!; sleep 60; kill \$PID"

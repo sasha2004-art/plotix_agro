@@ -18,4 +18,4 @@ celery_app = Celery(
     include=['tasks'] 
 )
  
- 
+  
