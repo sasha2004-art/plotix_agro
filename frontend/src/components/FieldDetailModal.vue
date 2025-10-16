@@ -5,6 +5,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -14,18 +15,21 @@ import AccordionItem from '@/components/ui/AccordionItem.vue';
 import AccordionTrigger from '@/components/ui/AccordionTrigger.vue';
 import Button from '@/components/ui/Button.vue';
 import Badge from '@/components/ui/Badge.vue';
+import Input from '@/components/ui/Input.vue';
+import Label from '@/components/ui/Label.vue';
 import MapComponent from '@/components/MapComponent.vue';
 import HistogramChart from '@/components/HistogramChart.vue'; // <-- Импорт компонента графика
 import analysisService from '@/services/analysisService';
 import fieldService from '@/services/fieldService';
 import websocketService from '@/services/websocketService';
+import { cropOptions } from '@/lib/crops';
 
 const props = defineProps({
   field: { type: Object, required: true },
   open: { type: Boolean, required: true },
 });
 
-const emit = defineEmits(['update:open', 'analysis-complete']); // <-- Добавляем emit
+const emit = defineEmits(['update:open', 'analysis-complete', 'field-updated', 'field-deleted']); // <-- Добавляем emit
 
 // --- Состояния ---
 const detailedAnalysisState = ref('idle'); // 'idle', 'pending', 'success', 'error'
@@ -36,6 +40,13 @@ const analysisHistory = ref([]);
 const isHistoryLoading = ref(false);
 const activeAccordionItem = ref('item-detailed');
 const activeChart = ref('ndvi'); // ndvi, evi, ndwi, vari
+const editableName = ref('');
+const editableCrop = ref('');
+const isUpdating = ref(false);
+const updateError = ref(null);
+const isDeleteConfirmOpen = ref(false);
+const isDeleting = ref(false);
+const deleteError = ref(null);
 
 // --- НОВЫЙ БЛОК: ОПИСАНИЯ МЕТРИК ДЛЯ ПОДСКАЗОК ---
 const metrics = ref([
@@ -79,6 +90,19 @@ const chartConfig = computed(() => {
   }
 });
 
+const originalName = computed(() => props.field?.name?.trim() ?? '');
+const originalCrop = computed(() => props.field?.crop?.trim() ?? '');
+const hasSettingsChanges = computed(() => {
+  const nextName = editableName.value.trim();
+  const nextCrop = editableCrop.value.trim();
+  return nextName !== originalName.value || nextCrop !== originalCrop.value;
+});
+const isUpdateDisabled = computed(() => {
+  if (isUpdating.value) return true;
+  if (!editableName.value.trim()) return true;
+  return !hasSettingsChanges.value;
+});
+
 // --- Функции ---
 const resetDetailedAnalysisState = () => {
   detailedAnalysisState.value = 'idle';
@@ -117,12 +141,83 @@ const startDetailedAnalysis = async () => {
   }
 };
 
+const handleUpdateField = async () => {
+  if (!props.field?.id) return;
+  if (!editableName.value.trim()) {
+    updateError.value = 'Название поля не может быть пустым.';
+    return;
+  }
+
+  if (!hasSettingsChanges.value) {
+    updateError.value = 'Нет изменений для сохранения.';
+    return;
+  }
+
+  isUpdating.value = true;
+  updateError.value = null;
+  try {
+    await fieldService.updateField(props.field.id, {
+      name: editableName.value.trim(),
+      crop: editableCrop.value.trim() || null,
+    });
+    emit('field-updated');
+  } catch (error) {
+    console.error("Ошибка при обновлении поля:", error);
+    updateError.value = 'Не удалось сохранить изменения.';
+  } finally {
+    isUpdating.value = false;
+  }
+};
+
+const openDeleteConfirmation = () => {
+  deleteError.value = null;
+  isDeleteConfirmOpen.value = true;
+};
+
+const handleDeleteField = async () => {
+  if (!props.field?.id) return;
+  isDeleting.value = true;
+  deleteError.value = null;
+  try {
+    await fieldService.deleteField(props.field.id);
+    emit('field-deleted');
+    isDeleteConfirmOpen.value = false;
+    emit('update:open', false);
+  } catch (error) {
+    console.error("Ошибка при удалении поля:", error);
+    deleteError.value = 'Не удалось удалить поле. Попробуйте позже.';
+  } finally {
+    isDeleting.value = false;
+  }
+};
+
 // --- Watchers ---
 watch(() => props.open, (isOpen) => {
   if (isOpen) {
     resetDetailedAnalysisState();
     fetchHistory();
     activeAccordionItem.value = 'item-detailed';
+    editableName.value = props.field?.name ?? '';
+    editableCrop.value = props.field?.crop ?? '';
+    updateError.value = null;
+    deleteError.value = null;
+    isDeleteConfirmOpen.value = false;
+  } else {
+    isDeleteConfirmOpen.value = false;
+    isUpdating.value = false;
+    isDeleting.value = false;
+  }
+});
+
+watch(() => props.field, (field) => {
+  if (!field || !props.open) return;
+  editableName.value = field.name ?? '';
+  editableCrop.value = field.crop ?? '';
+}, { deep: false });
+
+watch([editableName, editableCrop], () => {
+  if (updateError.value) {
+    updateError.value = null;
   }
 });
 
@@ -249,6 +344,42 @@ watch(websocketService.lastMessage, (newMessage) => {
             </AccordionContent>
           </AccordionItem>
 
+          <AccordionItem value="item-settings">
+            <AccordionTrigger class="text-lg">Настройки</AccordionTrigger>
+            <AccordionContent class="pt-4 space-y-8">
+              <form @submit.prevent="handleUpdateField" class="space-y-4">
+                <div>
+                  <Label for="editFieldName">Название поля</Label>
+                  <Input id="editFieldName" v-model="editableName" autocomplete="off" />
+                </div>
+                <div>
+                  <Label for="editFieldCrop">Культура</Label>
+                  <Input
+                    id="editFieldCrop"
+                    list="editFieldCropOptions"
+                    v-model="editableCrop"
+                    autocomplete="off"
+                  />
+                  <datalist id="editFieldCropOptions">
+                    <option v-for="crop in cropOptions" :key="crop" :value="crop" />
+                  </datalist>
+                </div>
+                <Button type="submit" :disabled="isUpdateDisabled">
+                  {{ isUpdating ? 'Сохранение...' : 'Сохранить изменения' }}
+                </Button>
+                <p v-if="updateError" class="text-destructive text-sm mt-2">{{ updateError }}</p>
+              </form>
+
+              <div class="p-4 border border-destructive/50 rounded-lg space-y-3">
+                <h4 class="font-semibold text-destructive">Опасная зона</h4>
+                <p class="text-sm text-muted-foreground">
+                  Удаление поля — необратимое действие. Вся история анализов для этого поля будет также удалена.
+                </p>
+                <Button variant="destructive" type="button" @click="openDeleteConfirmation">Удалить поле</Button>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+
         </Accordion>
       </div>
 
@@ -256,6 +387,29 @@ watch(websocketService.lastMessage, (newMessage) => {
         <MapComponent :key="field.id" :fields="[field]" :selected-field-id="field.id" :read-only="true"/>
       </div>
 
+    </DialogContent>
+  </Dialog>
+
+  <Dialog :open="isDeleteConfirmOpen" @update:open="isDeleteConfirmOpen = $event">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>Вы уверены?</DialogTitle>
+        <DialogDescription>
+          Вы собираетесь навсегда удалить поле "{{ field.name }}". Это действие нельзя будет отменить.
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <Button variant="outline" type="button" @click="isDeleteConfirmOpen = false">Отмена</Button>
+        <Button
+          variant="destructive"
+          type="button"
+          :disabled="isDeleting"
+          @click="handleDeleteField"
+        >
+          {{ isDeleting ? 'Удаление...' : 'Удалить навсегда' }}
+        </Button>
+      </DialogFooter>
+      <p v-if="deleteError" class="text-destructive text-sm mt-2">{{ deleteError }}</p>
     </DialogContent>
   </Dialog>
 </template>

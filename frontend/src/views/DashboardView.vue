@@ -83,6 +83,8 @@
       v-model:open="isModalOpen"
       :field="selectedFieldForModal"
       @analysis-complete="fetchFields"
+      @field-updated="handleFieldUpdated"
+      @field-deleted="handleFieldDeleted"
     />
   </div>
 </template>
@@ -142,8 +144,18 @@ const fetchFields = async () => {
   try {
     isLoading.value = true;
     error.value = null;
+    const activeFieldId = selectedFieldForModal.value?.id || null;
     const response = await fieldService.getFields();
     fields.value = response.data;
+    if (activeFieldId) {
+      const updatedField = response.data.find((field) => field.id === activeFieldId) || null;
+      if (updatedField) {
+        selectedFieldForModal.value = updatedField;
+      } else {
+        selectedFieldForModal.value = null;
+        isModalOpen.value = false;
+      }
+    }
   } catch (err) {
     console.error("Ошибка при загрузке полей:", err);
     error.value = "Не удалось загрузить данные полей.";
@@ -186,6 +198,16 @@ const handleCreateField = async () => {
   } finally {
     isSaving.value = false;
   }
+};
+
+const handleFieldUpdated = async () => {
+  await fetchFields();
+};
+
+const handleFieldDeleted = async () => {
+  selectedFieldForModal.value = null;
+  isModalOpen.value = false;
+  await fetchFields();
 };
 
 // --- Хуки жизненного цикла и WebSocket ---

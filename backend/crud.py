@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 from sqlalchemy.orm import Session, joinedload 
 import models
+import schemas
 
 # --- User CRUD ---
 def get_user_by_email(db: Session, email: str):
@@ -34,6 +35,32 @@ def create_field(db: Session, owner_id: int, name: str, crop: str | None, geomet
     db.refresh(db_field)
     return db_field
 
+
+def update_field(db: Session, field_id: int, field_data: schemas.FieldUpdate):
+    """Обновляет данные поля."""
+    db_field = get_field_by_id(db, field_id)
+    if not db_field:
+        return None
+
+    update_data = field_data.model_dump(exclude_unset=True)
+
+    for key, value in update_data.items():
+        setattr(db_field, key, value)
+
+    db.commit()
+    db.refresh(db_field)
+    return db_field
+
+
+def delete_field(db: Session, field_id: int):
+    """Удаляет поле."""
+    db_field = get_field_by_id(db, field_id)
+    if not db_field:
+        return None
+    db.delete(db_field)
+    db.commit()
+    return db_field
+
 def get_analysis_by_id(db: Session, analysis_id: uuid.UUID):
     """Возвращает один экземпляр AnalysisResult по его UUID."""
     return db.query(models.AnalysisResult).filter(models.AnalysisResult.id == analysis_id).first()
@@ -59,7 +86,7 @@ def update_celery_task_id(db: Session, analysis_id: uuid.UUID, celery_task_id: s
         db.commit()
     return db_analysis
 
-def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, result_data: dict = None) -> models.AnalysisResult | None:
+def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, result_data: dict | None = None) -> models.AnalysisResult | None:
     """Обновляет статус и результат анализа."""
     
     db_analysis = (

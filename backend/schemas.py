@@ -54,6 +54,11 @@ class FieldOut(BaseModel):
         return v
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class FieldUpdate(BaseModel):
+    name: Optional[str] = None
+    crop: Optional[str] = None
     
 class AnalysisRequestResponse(BaseModel):
     message: str

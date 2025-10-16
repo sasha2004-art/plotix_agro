@@ -13,4 +13,10 @@ export default {
   getAnalysisHistory(fieldId) {
     return apiClient.get(`${API_PREFIX}/fields/${fieldId}/analyses`);
   },
+  updateField(fieldId, fieldData) {
+    return apiClient.patch(`${API_PREFIX}/fields/${fieldId}`, fieldData);
+  },
+  deleteField(fieldId) {
+    return apiClient.delete(`${API_PREFIX}/fields/${fieldId}`);
+  },
 };

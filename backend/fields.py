@@ -1,6 +1,6 @@
 import json
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 from pyproj import Geod, Proj
 from shapely.geometry import shape
@@ -95,3 +95,42 @@ def read_field_analysis_history(
 
     history = crud.get_analyses_by_field_id(db, field_id=field_id)
     return history
+
+
+@router.patch("/{field_id}", response_model=schemas.FieldOut)
+def update_field_details(
+    field_id: int,
+    field_data: schemas.FieldUpdate,
+    db: Session = Depends(get_db),
+    current_user: schemas.UserOut = Depends(get_current_user)
+):
+    """Обновляет название и/или культуру поля."""
+    field = crud.get_field_by_id(db, field_id)
+    if not field:
+        raise HTTPException(status_code=404, detail="Field not found")
+
+    if field.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized to update this field")
+
+    updated_field = crud.update_field(db=db, field_id=field_id, field_data=field_data)
+    if not updated_field:
+        raise HTTPException(status_code=404, detail="Field not found")
+    return updated_field
+
+
+@router.delete("/{field_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_field_by_id(
+    field_id: int,
+    db: Session = Depends(get_db),
+    current_user: schemas.UserOut = Depends(get_current_user)
+):
+    """Удаляет поле по ID."""
+    field = crud.get_field_by_id(db, field_id)
+    if not field:
+        raise HTTPException(status_code=404, detail="Field not found")
+
+    if field.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized to delete this field")
+
+    crud.delete_field(db=db, field_id=field_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
