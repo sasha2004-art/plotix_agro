@@ -163,21 +163,21 @@ watch(websocketService.lastMessage, (newMessage) => {
               </div>
 
               <div v-if="detailedAnalysisState === 'success' && detailedAnalysisResult" class="space-y-6">
-                <!-- --- НОВЫЙ БЛОК ДЛЯ МИНИАТЮРЫ --- -->
-                <div v-if="detailedAnalysisResult.source_image?.thumbnail_url" class="border rounded-lg p-4">
+                <!-- --- ОБНОВЛЕННЫЙ БЛОК ДЛЯ МИНИАТЮРЫ --- -->
+                <div v-if="detailedAnalysisResult.source_image?.thumbnail_base64 || detailedAnalysisResult.source_image?.thumbnail_url" class="border rounded-lg p-4">
                     <h4 class="font-semibold text-primary mb-2">Снимок, использованный для анализа</h4>
                     <p class="text-sm text-muted-foreground mb-3">
                         Дата съемки: {{ formatDate(detailedAnalysisResult.source_image.datetime) }}. 
                         Облачность: {{ detailedAnalysisResult.source_image.cloud_cover }}%.
                     </p>
                     <img 
-                        :src="detailedAnalysisResult.source_image.thumbnail_url" 
+                        :src="detailedAnalysisResult.source_image.thumbnail_base64 || detailedAnalysisResult.source_image.thumbnail_url" 
                         alt="Satellite image used for analysis"
                         class="rounded-md border"
                     />
                     <p class="text-xs text-muted-foreground mt-2">Это изображение может отличаться от карты-подложки, так как оно является самым актуальным на момент анализа.</p>
                 </div>
-                <!-- --- КОНЕЦ НОВОГО БЛОКА --- -->
+                <!-- --- КОНЕЦ ОБНОВЛЕННОГО БЛОКА --- -->
 
                 <!-- Блок "Сводка Анализа" -->
                 <div class="p-4 border rounded-lg bg-card">

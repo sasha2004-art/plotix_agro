@@ -6,6 +6,8 @@ import json
 from datetime import datetime, timedelta
 import warnings
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import io
+from PIL import Image
 
 import rioxarray
 from celery import shared_task
@@ -14,6 +16,8 @@ import planetary_computer
 
 import numpy as np
 import rasterio
+from skimage import exposure # <-- Новый импорт для улучшения изображения
+from base64 import b64encode # <-- Новый импорт для кодирования
 from skimage.measure import label, regionprops
 from shapely.geometry import shape, mapping
 
@@ -139,6 +143,43 @@ def determine_health_status(stats: dict) -> str:
     return "POOR"
 
 
+# --- НОВАЯ ВСПОМОГАТЕЛЬНАЯ ФУНКЦИЯ ---
+def create_rgb_thumbnail_base64(bands: dict) -> str | None:
+    """Создает RGB-изображение из каналов и кодирует его в Base64."""
+    try:
+        r, g, b = bands['red'], bands['green'], bands['blue']
+        
+        # Убираем NaN значения, заменяя их на 0, чтобы не было ошибок
+        r, g, b = np.nan_to_num(r), np.nan_to_num(g), np.nan_to_num(b)
+
+        # Складываем каналы в один 3D-массив (высота, ширина, каналы)
+        rgb = np.dstack((r, g, b))
+
+        # Улучшаем контрастность изображения, "растягивая" гистограмму
+        # Обрезаем экстремальные значения (самые яркие и темные 2%)
+        p2, p98 = np.percentile(rgb, (2, 98))
+        rgb_enhanced = exposure.rescale_intensity(rgb, in_range=(p2, p98))
+
+        # Преобразуем данные в 8-битный формат (0-255), который понятен для изображений
+        rgb_8bit = (rgb_enhanced * 255).astype(np.uint8)
+
+        # Создаем изображение с помощью Pillow
+        img = Image.fromarray(rgb_8bit, 'RGB')
+        
+        # Сохраняем изображение в памяти в формате JPEG
+        buffer = io.BytesIO()
+        img.save(buffer, format="JPEG", quality=85)
+        
+        # Кодируем байты в Base64 и возвращаем строку
+        base64_str = b64encode(buffer.getvalue()).decode('utf-8')
+        
+        return f"data:image/jpeg;base64,{base64_str}"
+
+    except Exception as e:
+        print(f"WARNING: Could not generate thumbnail. Reason: {e}")
+        return None
+
+
 # --- Основная задача Celery ---
 
 @shared_task(name="run_detailed_analysis_task", bind=True, default_retry_delay=60, max_retries=3)
@@ -185,85 +226,13 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
                 
                 health_status = determine_health_status(analysis_data["statistics"])
                 
+                # --- ИЗМЕНЕНИЯ ЗДЕСЬ ---
+                thumbnail_url = None
+                thumbnail_base64 = None
+
                 thumbnail_asset = item.assets.get("thumbnail")
-                thumbnail_url = thumbnail_asset.href if thumbnail_asset else None
-
-                final_result = {
-                    "corrected_geometry": mapping(shape(corrected_geometry)),
-                    "statistics": analysis_data["statistics"],
-                    "charts": analysis_data["charts"],
-                    "health_status": health_status,
-                    "source_image": {
-                        "id": item.id,
-                        "datetime": item.properties['datetime'],
-                        "cloud_cover": item.properties['eo:cloud_cover'],
-                        "thumbnail_url": thumbnail_url
-                    }
-                }
-                
-                send_callback(analysis_id, "SUCCESS", final_result)
-                analysis_successful = True
-                print(f"[{analysis_id}] Successfully processed image {item.id}.")
-                break # Если все успешно, выходим из цикла
-
-            except Exception as e:
-                # Если с этим снимком возникла проблема, логируем ее и переходим к следующему
-                print(f"[{analysis_id}] WARNING: Could not process image {item.id}. Reason: {e}. Trying next available image.")
-                continue
-
-        # Если цикл завершился, но ни один снимок не удалось обработать
-        if not analysis_successful:
-            raise ValueError("Не удалось обработать ни один из последних доступных снимков. Возможно, они временно недоступны.")
-
-        return f"Analysis {analysis_id} completed successfully."
-
-    # Внешний try/except для отправки FAILED коллбэка, если все попытки провалились
-    except Exception as e:
-        print(f"[{analysis_id}] FAILED. Error: {e}")
-        error_result = {"error": str(e)}
-        send_callback(analysis_id, "FAILED", error_result)
-        # Celery попытается перезапустить всю задачу через 60 секунд
-        raise self.retry(exc=e)
-
-
-
-@shared_task(name="run_fast_analysis_task")
-def run_fast_analysis_task(analysis_id: str, field_id: int, geometry: dict, search_days: int):
-    # Эта задача остается без изменений
-    print(f"[{analysis_id}] Received task for field {field_id}, searching last {search_days} days.")
-    try:
-        catalog = Client.open(STAC_API_URL, modifier=planetary_computer.sign_inplace)
-        search = catalog.search(
-            collections=["sentinel-2-l2a"], intersects=geometry,
-            datetime=f"{(datetime.utcnow() - timedelta(days=search_days)).isoformat()}/{datetime.utcnow().isoformat()}",
-            query={"eo:cloud_cover": {"lt": 20}},
-            sortby=[{"field": "datetime", "direction": "desc"}], limit=1
-        )
-        item = next(search.items(), None)
-        
-        if not item:
-            result = {"status": "not_found", "message": f"Снимки за последние {search_days} дней не найдены."}
-            send_callback(analysis_id, "SUCCESS", result)
-            return f"Analysis {analysis_id} finished: No imagery found."
-
-        # Точно такое же исправление применяем и здесь, на всякий случай
-        thumbnail_asset = item.assets.get("thumbnail")
-        thumbnail_url = thumbnail_asset.href if thumbnail_asset else None
-
-        cloud_cover = item.properties.get("eo:cloud_cover", "N/A")
-        collected_date = item.properties["datetime"]
-        print(f"[{analysis_id}] Found imagery. Date: {collected_date}, Clouds: {cloud_cover}%")
-        
-        result = { 
-            "status": "found", 
-            "image_thumbnail": thumbnail_url, # Используем безопасную переменную
-            "image_date": collected_date, 
-            "cloud_cover": cloud_cover 
-        }
-        send_callback(analysis_id, "SUCCESS", result)
-        return f"Analysis {analysis_id} completed successfully."
-    except Exception as e:
-        print(f"[{analysis_id}] FAILED. Error: {e}")
-        error_result = {"error": str(e)}
-        send_callback(analysis_id, "FAILED", error_result)
-        raise
+                if thumbnail_asset:
+                    thumbnail_url = thumbnail_asset.href
+                else:
+                    # Если готовой миниатюры нет, генерируем свою
+                    print(f"[{analysis_id}] No thumbnail asset found. Generating our
