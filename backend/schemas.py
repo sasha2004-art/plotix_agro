@@ -1,7 +1,6 @@
 import json
 from datetime import datetime
 from pydantic import BaseModel, EmailStr, ConfigDict, validator
-# 1. Импортируем Optional
 from typing import Dict, Any, Optional
 from uuid import UUID
 
@@ -35,9 +34,8 @@ class FieldOut(BaseModel):
     name: str
     geometry: Dict[str, Any]
     area_hectares: float
-    # 2. Добавляем новое поле
     last_health_status: Optional[str] = None
-    last_analysis_at: Optional[datetime] = None # <--- ДОБАВЬТЕ ЭТУ СТРОКУ
+    last_analysis_at: Optional[datetime] = None
 
     @validator('geometry', pre=True)
     def parse_geometry(cls, v):
@@ -48,32 +46,7 @@ class FieldOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     
 class AnalysisRequestResponse(BaseModel):
-    message: strф# backend/schemas.py
-
-# ... другие импорты
-from typing import Dict, Any, Optional
-from datetime import datetime # Убедитесь, что datetime импортирован
-
-# ...
-
-class FieldOut(BaseModel):
-    id: int
-    owner_id: int
-    name: str
-    geometry: Dict[str, Any]
-    area_hectares: float
-    last_health_status: Optional[str] = None
-    last_analysis_at: Optional[datetime] = None # <--- ДОБАВЬТЕ ЭТУ СТРОКУ
-
-    @validator('geometry', pre=True)
-    def parse_geometry(cls, v):
-        if isinstance(v, str):
-            return json.loads(v)
-        return v
-
-    model_config = ConfigDict(from_attributes=True)
-
-# ... остальная часть файла
+    message: str
     task_id: UUID
 
 # ================= ANALYSIS SCHEMAS =================
@@ -82,8 +55,8 @@ class AnalysisResultOut(BaseModel):
     field_id: int
     status: str
     analysis_type: str
-    result_data: Dict[str, Any] | None
+    result_data: Optional[Dict[str, Any]] = None
     created_at: datetime
-    completed_at: datetime | None
+    completed_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
