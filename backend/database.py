@@ -16,7 +16,14 @@ if SQLALCHEMY_DATABASE_URL and SQLALCHEMY_DATABASE_URL.startswith("postgresql://
     SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 
-engine = create_engine(SQLALCHEMY_DATABASE_URL)
+# --- ИЗМЕНЕНИЕ ЗДЕСЬ ---
+# Добавляем аргумент pool_pre_ping=True в create_engine
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL,
+    pool_pre_ping=True
+)
+# --- КОНЕЦ ИЗМЕНЕНИЯ ---
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()

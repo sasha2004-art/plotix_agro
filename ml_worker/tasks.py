@@ -195,10 +195,13 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
                 
                 if not analysis_data.get("statistics"):
                     raise ValueError("Не удалось рассчитать статистику для этого снимка.")
+
+                # --- ИЗМЕНЕНИЕ ЗДЕСЬ ---
+                # Вызываем функцию для определения статуса и сохраняем результат
+                health_status = determine_health_status(analysis_data.get("statistics", {}))
                 
                 thumbnail_asset = item.assets.get("thumbnail")
                 
-                # Теперь безопасно получаем URL, если 'thumbnail_asset' не пустой
                 thumbnail_url = thumbnail_asset['href'] if thumbnail_asset else None
                 thumbnail_base64 = None
                 if not thumbnail_url:
@@ -220,11 +223,11 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
                 
                 analysis_successful = True
                 print(f"[{analysis_id}] Successfully processed image {item.id}. Analysis complete.")
-                break  # Выходим из цикла, так как нашли и обработали подходящий снимок
+                break
             
             except Exception as e:
                 print(f"[{analysis_id}] WARNING: Could not process item {item.id}. Reason: {e}. Trying next available image.")
-                continue # Переходим к следующему снимку
+                continue
 
         if not analysis_successful:
              raise ValueError("Не удалось обработать ни один из 5 последних доступных снимков.")
@@ -235,6 +238,4 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
         print(f"[{analysis_id}] FATAL ERROR in task: {e}")
         error_message = f"Произошла непредвиденная ошибка: {e}"
         send_callback(analysis_id, "FAILED", {"error": error_message})
-        # Вместо прямого вызова self.retry, Celery автоматически повторит задачу
-        # при возникновении исключения, если настроено
-        raise e # Перевыбрасываем исключение для механизма повторов Celery
+        raise e
