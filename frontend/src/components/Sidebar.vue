@@ -10,7 +10,7 @@ const user = ref(null);
 
 const navLinks = [
   { to: '/dashboard', icon: LayoutGrid, text: 'Дашборд' },
-  { to: '/dashboard/map', icon: Map, text: 'Карта полей' },
+  // { to: '/dashboard/map', icon: Map, text: 'Карта полей' },
   { to: '/dashboard/settings', icon: Settings, text: 'Настройки' },
   { to: '/dashboard/help', icon: HelpCircle, text: 'Помощь' },
 ];

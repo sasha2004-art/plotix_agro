@@ -1,13 +1,19 @@
+// frontend/src/router/index.js
+
 import { createRouter, createWebHistory } from 'vue-router';
 import LandingView from '../views/LandingView.vue';
 import LoginView from '../views/LoginView.vue';
 import RegisterView from '../views/RegisterView.vue';
 import DashboardView from '../views/DashboardView.vue';
-import DashboardLayout from '../layouts/DashboardLayout.vue'; // <-- Импортируем лейаут
-import NotFoundView from '../views/NotFoundView.vue'; // <-- Импортируем 404
-import ServerErrorView from '../views/ServerErrorView.vue'; // <-- Импортируем 500
+import DashboardLayout from '../layouts/DashboardLayout.vue';
+import NotFoundView from '../views/NotFoundView.vue';
+import ServerErrorView from '../views/ServerErrorView.vue';
+
+// --- ИМПОРТИРУЙТЕ НОВЫЙ КОМПОНЕНТ ---
+import SettingsView from '../views/SettingsView.vue';
 
 const routes = [
+  // ... (существующие маршруты для Landing, Login, Register)
   {
     path: '/',
     name: 'Landing',
@@ -25,25 +31,30 @@ const routes = [
   },
   {
     path: '/dashboard',
-    component: DashboardLayout, // <-- Используем лейаут как родительский компонент
-    meta: { requiresAuth: true }, // <-- Защищаем все дочерние роуты
+    component: DashboardLayout,
+    meta: { requiresAuth: true },
     children: [
       {
-        path: '', // <-- Пустой path означает, что это /dashboard
+        path: '',
         name: 'Dashboard',
         component: DashboardView,
       },
-      // Другие страницы дашборда можно будет добавить сюда
+      // --- ДОБАВЬТЕ ЭТОТ ОБЪЕКТ В МАССИВ children ---
+      {
+        path: 'settings', // -> будет доступен по /dashboard/settings
+        name: 'Settings',
+        component: SettingsView,
+      },
     ],
   },
-  // --- ДОБАВЛЕННЫЕ МАРШРУТЫ ---
+  // ... (существующие маршруты для ошибок)
   {
     path: '/500',
     name: 'ServerError',
     component: ServerErrorView,
   },
   { 
-    path: '/:pathMatch(.*)*', // <-- Это "catch-all" роут
+    path: '/:pathMatch(.*)*',
     name: 'NotFound', 
     component: NotFoundView 
   },
@@ -54,17 +65,16 @@ const router = createRouter({
   routes,
 });
 
-// Navigation Guard
+// ... (существующий код router.beforeEach)
 router.beforeEach((to, from, next) => {
   const loggedIn = localStorage.getItem('access_token');
 
   if (to.matched.some(record => record.meta.requiresAuth) && !loggedIn) {
-    // Если роут требует авторизации и токена нет, перенаправляем на /login
     next('/login');
   } else {
-    // В противном случае, продолжаем навигацию
     next();
   }
 });
+
 
 export default router;
