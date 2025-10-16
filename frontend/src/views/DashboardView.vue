@@ -1,6 +1,6 @@
 <template>
   <div class="flex h-full flex-col lg:flex-row gap-6">
-    <aside class="w-full lg:w-1/3 flex flex-col h-full">
+    <aside class="w-full lg:w-1/3 flex flex-col h-[50vh] lg:h-full">
       <div class="flex justify-between items-center mb-4 flex-shrink-0">
         <h1 class="text-3xl font-bold">Мои поля</h1>
         <Button @click="startCreationMode">Создать новое поле</Button>

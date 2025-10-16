@@ -37,6 +37,7 @@ class FieldOut(BaseModel):
     area_hectares: float
     # 2. Добавляем новое поле
     last_health_status: Optional[str] = None
+    last_analysis_at: Optional[datetime] = None # <--- ДОБАВЬТЕ ЭТУ СТРОКУ
 
     @validator('geometry', pre=True)
     def parse_geometry(cls, v):
@@ -47,7 +48,32 @@ class FieldOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     
 class AnalysisRequestResponse(BaseModel):
-    message: str
+    message: strф# backend/schemas.py
+
+# ... другие импорты
+from typing import Dict, Any, Optional
+from datetime import datetime # Убедитесь, что datetime импортирован
+
+# ...
+
+class FieldOut(BaseModel):
+    id: int
+    owner_id: int
+    name: str
+    geometry: Dict[str, Any]
+    area_hectares: float
+    last_health_status: Optional[str] = None
+    last_analysis_at: Optional[datetime] = None # <--- ДОБАВЬТЕ ЭТУ СТРОКУ
+
+    @validator('geometry', pre=True)
+    def parse_geometry(cls, v):
+        if isinstance(v, str):
+            return json.loads(v)
+        return v
+
+    model_config = ConfigDict(from_attributes=True)
+
+# ... остальная часть файла
     task_id: UUID
 
 # ================= ANALYSIS SCHEMAS =================
