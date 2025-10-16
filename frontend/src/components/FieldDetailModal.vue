@@ -40,6 +40,8 @@ const analysisHistory = ref([]);
 const isHistoryLoading = ref(false);
 const activeAccordionItem = ref('item-detailed');
 const activeChart = ref('ndvi'); // ndvi, evi, ndwi, vari
+const currentAnalysisMeta = ref(null);
+const pendingHistorySelectionId = ref(null);
 const editableName = ref('');
 const editableCrop = ref('');
 const isUpdating = ref(false);
@@ -90,6 +92,8 @@ const chartConfig = computed(() => {
   }
 });
 
+const isViewingHistorical = computed(() => currentAnalysisMeta.value?.source === 'history');
+
 const originalName = computed(() => props.field?.name?.trim() ?? '');
 const originalCrop = computed(() => props.field?.crop?.trim() ?? '');
 const hasSettingsChanges = computed(() => {
@@ -109,6 +113,8 @@ const resetDetailedAnalysisState = () => {
   detailedAnalysisResult.value = null;
   detailedAnalysisError.value = null;
   currentDetailedTaskId.value = null;
+  currentAnalysisMeta.value = null;
+  pendingHistorySelectionId.value = null;
 };
 
 const formatDate = (isoString) => {
@@ -116,11 +122,60 @@ const formatDate = (isoString) => {
   return new Date(isoString).toLocaleString('ru-RU');
 };
 
+const applyAnalysisResult = (result, meta) => {
+  if (!result) {
+    detailedAnalysisError.value = 'Нет данных для отображения.';
+    detailedAnalysisState.value = 'error';
+    currentAnalysisMeta.value = null;
+    return;
+  }
+
+  detailedAnalysisResult.value = result;
+  detailedAnalysisState.value = 'success';
+  detailedAnalysisError.value = null;
+  currentAnalysisMeta.value = meta;
+};
+
+const viewAnalysisFromHistory = (entry) => {
+  if (!entry || entry.status !== 'SUCCESS' || !entry.result_data) {
+    return;
+  }
+
+  pendingHistorySelectionId.value = null;
+  applyAnalysisResult(entry.result_data, {
+    id: entry.id,
+    createdAt: entry.created_at,
+    analysis_type: entry.analysis_type,
+    status: entry.status,
+    source: 'history'
+  });
+  activeAccordionItem.value = 'item-detailed';
+};
+
+const isCurrentAnalysis = (analysisId) => currentAnalysisMeta.value?.id === analysisId;
+const getAnalysisTypeLabel = (type) => (type === 'FAST' ? 'Быстрый' : 'Детальный');
+
 const fetchHistory = async () => {
   if (!props.field?.id) return;
   isHistoryLoading.value = true;
   try {
-    analysisHistory.value = (await fieldService.getAnalysisHistory(props.field.id)).data;
+    const response = await fieldService.getAnalysisHistory(props.field.id);
+    const history = Array.isArray(response.data) ? response.data : [];
+    analysisHistory.value = history;
+
+    if (pendingHistorySelectionId.value) {
+      const matched = history.find((item) => item.id === pendingHistorySelectionId.value);
+      if (matched && matched.status === 'SUCCESS' && matched.result_data) {
+        applyAnalysisResult(matched.result_data, {
+          id: matched.id,
+          createdAt: matched.created_at,
+          analysis_type: matched.analysis_type,
+          status: matched.status,
+          source: 'latest'
+        });
+      }
+      pendingHistorySelectionId.value = null;
+    }
   } catch (error) {
     console.error("Не удалось загрузить историю анализов:", error);
   } finally {
@@ -203,9 +258,12 @@ watch(() => props.open, (isOpen) => {
     deleteError.value = null;
     isDeleteConfirmOpen.value = false;
   } else {
+    resetDetailedAnalysisState();
     isDeleteConfirmOpen.value = false;
     isUpdating.value = false;
     isDeleting.value = false;
+    analysisHistory.value = [];
+    isHistoryLoading.value = false;
   }
 });
 
@@ -226,13 +284,22 @@ watch(websocketService.lastMessage, (newMessage) => {
   
   if (newMessage.event === "detailed_analysis_complete" && newMessage.task_id === currentDetailedTaskId.value) {
     if (newMessage.status === 'SUCCESS') {
-      detailedAnalysisResult.value = newMessage.result;
-      detailedAnalysisState.value = 'success';
+      pendingHistorySelectionId.value = newMessage.task_id;
+      applyAnalysisResult(newMessage.result, {
+        id: newMessage.task_id,
+        createdAt: null,
+        analysis_type: 'DETAILED',
+        status: newMessage.status,
+        source: 'latest'
+      });
+      currentDetailedTaskId.value = null;
       fetchHistory(); // Обновляем историю
       emit('analysis-complete'); // Сообщаем родителю, что надо обновить список полей
     } else {
       detailedAnalysisError.value = newMessage.result?.error || 'Произошла ошибка в воркере.';
       detailedAnalysisState.value = 'error';
+      currentAnalysisMeta.value = null;
+      currentDetailedTaskId.value = null;
     }
   } else if (newMessage.field_id === props.field?.id) {
       fetchHistory(); // Обновляем историю, если пришел апдейт по этому полю
@@ -276,6 +343,16 @@ watch(websocketService.lastMessage, (newMessage) => {
                 <!-- Блок "Сводка Анализа" -->
                 <div class="p-4 border rounded-lg bg-card">
                   <h3 class="text-xl font-semibold mb-3">Сводка Анализа</h3>
+                  <div
+                    v-if="currentAnalysisMeta"
+                    class="flex flex-wrap items-center gap-3 text-sm text-muted-foreground mb-4"
+                  >
+                    <span>{{ getAnalysisTypeLabel(currentAnalysisMeta.analysis_type) }} анализ</span>
+                    <span v-if="currentAnalysisMeta.createdAt">
+                      от {{ formatDate(currentAnalysisMeta.createdAt) }}
+                    </span>
+                    <Badge v-if="isViewingHistorical" variant="outline">Из истории</Badge>
+                  </div>
                   <div class="flex items-center gap-4 mb-4">
                     <span class="font-medium">Общее состояние:</span>
                     <Badge :variant="statusInfo.variant" :class="statusInfo.class" class="text-base px-4 py-1">
@@ -335,11 +412,38 @@ watch(websocketService.lastMessage, (newMessage) => {
             <AccordionContent class="pt-4">
               <!-- Реализация истории -->
               <div v-if="isHistoryLoading" class="text-muted-foreground">Загрузка...</div>
-              <div v-else class="space-y-2">
-                <div v-for="item in analysisHistory" :key="item.id" class="p-3 border rounded-md">
-                   <p class="font-medium">{{ item.analysis_type === 'FAST' ? 'Быстрый' : 'Детальный' }} анализ от {{ formatDate(item.created_at) }}</p>
-                   <p>Статус: {{ item.status }}</p>
+                <div v-else-if="!analysisHistory.length" class="text-muted-foreground">
+                  История анализов пуста.
                 </div>
+                <div v-else class="space-y-3">
+                  <div
+                    v-for="item in analysisHistory"
+                    :key="item.id"
+                    :class="[
+                      'p-3 border rounded-md space-y-3 transition-colors',
+                      isCurrentAnalysis(item.id) ? 'border-primary bg-primary/5' : ''
+                    ]"
+                  >
+                    <div class="flex flex-wrap justify-between gap-2">
+                      <div>
+                        <p class="font-medium">{{ getAnalysisTypeLabel(item.analysis_type) }} анализ</p>
+                        <p class="text-sm text-muted-foreground">Статус: {{ item.status }}</p>
+                      </div>
+                      <div class="text-sm text-muted-foreground">{{ formatDate(item.created_at) }}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        type="button"
+                        :disabled="item.status !== 'SUCCESS' || !item.result_data"
+                        @click="viewAnalysisFromHistory(item)"
+                      >
+                        Посмотреть результат
+                      </Button>
+                      <Badge v-if="isCurrentAnalysis(item.id)" variant="outline">Текущий просмотр</Badge>
+                    </div>
+                  </div>
               </div>
             </AccordionContent>
           </AccordionItem>
