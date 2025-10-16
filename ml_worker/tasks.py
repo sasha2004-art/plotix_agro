@@ -143,6 +143,7 @@ def determine_health_status(stats: dict) -> str:
 
 @shared_task(name="run_detailed_analysis_task", bind=True, default_retry_delay=60, max_retries=3)
 def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: dict):
+    # --- ИЗМЕНЕНИЯ ЗДЕСЬ: Основная логика обернута в try/except ---
     try:
         print(f"[{analysis_id}] Received detailed analysis task for field {field_id}.")
         
@@ -150,57 +151,78 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
             "https://planetarycomputer.microsoft.com/api/stac/v1",
             modifier=planetary_computer.sign_inplace,
         )
+        
+        # --- ИЗМЕНЕНИЕ: Ищем 5 последних снимков, а не 1 ---
         search = catalog.search(
             collections=["sentinel-2-l2a"], intersects=geometry,
             query={"eo:cloud_cover": {"lt": 20}},
-            sortby=[{"field": "datetime", "direction": "desc"}], max_items=1
+            sortby=[{"field": "datetime", "direction": "desc"}],
+            limit=5 # Запрашиваем 5 кандидатов на случай, если первые повреждены
         )
-        item = next(search.items(), None)
-        if not item:
-            raise ValueError("Не найдено подходящих спутниковых снимков.")
         
-        print(f"[{analysis_id}] Found image: {item.id} from {item.properties['datetime']}")
+        items = list(search.items())
+        if not items:
+            raise ValueError("Не найдено подходящих спутниковых снимков за последнее время.")
 
-        band_mapping = {'blue': 'B02', 'green': 'B03', 'red': 'B04', 'nir': 'B08'}
-        band_hrefs = {name: item.assets[asset].href for name, asset in band_mapping.items()}
-        clipped_bands = load_clipped_bands_parallel(band_hrefs, geometry, analysis_id)
+        analysis_successful = False
+        # --- ИЗМЕНЕНИЕ: Запускаем цикл для перебора найденных снимков ---
+        for item in items:
+            try:
+                print(f"[{analysis_id}] Attempting to process image: {item.id} from {item.properties['datetime']}")
 
-        # <-- ВОЗВРАЩАЕМ ВЫЗОВ ФУНКЦИИ КОРРЕКЦИИ ГЕОМЕТРИИ ---
-        corrected_geometry = perform_cv_correction(clipped_bands, geometry, analysis_id)
+                band_mapping = {'blue': 'B02', 'green': 'B03', 'red': 'B04', 'nir': 'B08'}
+                band_hrefs = {name: item.assets[asset].href for name, asset in band_mapping.items()}
+                
+                # Попытка загрузить данные. Если снимок поврежден, здесь произойдет ошибка.
+                clipped_bands = load_clipped_bands_parallel(band_hrefs, geometry, analysis_id)
 
-        analysis_data = calculate_indices_and_stats(clipped_bands, analysis_id)
-        if not analysis_data.get("statistics"):
-            raise ValueError("Не удалось рассчитать статистику.")
-        
-        health_status = determine_health_status(analysis_data["statistics"])
-        
-        # --- ИСПРАВЛЕНИЕ ЗДЕСЬ ---
-        # Безопасно получаем объект миниатюры. Если его нет, thumbnail_asset будет None.
-        thumbnail_asset = item.assets.get("thumbnail")
-        # Получаем URL, только если thumbnail_asset существует. В противном случае - None.
-        thumbnail_url = thumbnail_asset.href if thumbnail_asset else None
+                corrected_geometry = perform_cv_correction(clipped_bands, geometry, analysis_id)
+                analysis_data = calculate_indices_and_stats(clipped_bands, analysis_id)
+                
+                if not analysis_data.get("statistics"):
+                    # Эта ошибка не связана с повреждением, просто нет данных
+                    raise ValueError("Не удалось рассчитать статистику для этого снимка.")
+                
+                health_status = determine_health_status(analysis_data["statistics"])
+                
+                thumbnail_asset = item.assets.get("thumbnail")
+                thumbnail_url = thumbnail_asset.href if thumbnail_asset else None
 
-        final_result = {
-            "corrected_geometry": mapping(shape(corrected_geometry)),
-            "statistics": analysis_data["statistics"],
-            "charts": analysis_data["charts"],
-            "health_status": health_status,
-            "source_image": {
-                "id": item.id,
-                "datetime": item.properties['datetime'],
-                "cloud_cover": item.properties['eo:cloud_cover'],
-                # Используем нашу безопасную переменную
-                "thumbnail_url": thumbnail_url
-            }
-        }
-        
-        send_callback(analysis_id, "SUCCESS", final_result)
+                final_result = {
+                    "corrected_geometry": mapping(shape(corrected_geometry)),
+                    "statistics": analysis_data["statistics"],
+                    "charts": analysis_data["charts"],
+                    "health_status": health_status,
+                    "source_image": {
+                        "id": item.id,
+                        "datetime": item.properties['datetime'],
+                        "cloud_cover": item.properties['eo:cloud_cover'],
+                        "thumbnail_url": thumbnail_url
+                    }
+                }
+                
+                send_callback(analysis_id, "SUCCESS", final_result)
+                analysis_successful = True
+                print(f"[{analysis_id}] Successfully processed image {item.id}.")
+                break # Если все успешно, выходим из цикла
+
+            except Exception as e:
+                # Если с этим снимком возникла проблема, логируем ее и переходим к следующему
+                print(f"[{analysis_id}] WARNING: Could not process image {item.id}. Reason: {e}. Trying next available image.")
+                continue
+
+        # Если цикл завершился, но ни один снимок не удалось обработать
+        if not analysis_successful:
+            raise ValueError("Не удалось обработать ни один из последних доступных снимков. Возможно, они временно недоступны.")
+
         return f"Analysis {analysis_id} completed successfully."
 
+    # Внешний try/except для отправки FAILED коллбэка, если все попытки провалились
     except Exception as e:
         print(f"[{analysis_id}] FAILED. Error: {e}")
         error_result = {"error": str(e)}
         send_callback(analysis_id, "FAILED", error_result)
+        # Celery попытается перезапустить всю задачу через 60 секунд
         raise self.retry(exc=e)
 
 
