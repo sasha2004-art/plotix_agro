@@ -75,21 +75,21 @@ def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, res
         if status in ["SUCCESS", "FAILED"]:
             db_analysis.completed_at = datetime.utcnow()
         
-        # Шаг 2: Если анализ ДЕТАЛЬНЫЙ и УСПЕШНЫЙ, обновляем статус на самом поле
+        # Шаг 2: Если анализ ДЕТАЛЬНЫЙ и УСПЕШНЫЙ, обновляем статус и дату на самом поле
         if (
             status == "SUCCESS" 
             and db_analysis.analysis_type == "DETAILED" 
             and result_data 
             and 'health_status' in result_data
         ):
-            # SQLAlchemy автоматически "лениво" загрузит связанное поле по db_analysis.field
             if db_analysis.field:
                 db_analysis.field.last_health_status = result_data['health_status']
+                db_analysis.field.last_analysis_at = db_analysis.completed_at # <-- ДОБАВЛЕНО
 
-        # Шаг 3: Коммитим изменения. После этого блокировка снимается.
+        # Шаг 3: Коммитим изменения. 
         db.commit()
         
-        # Шаг 4: Обновляем объект в сессии, чтобы он содержал все последние данные.
+        # Шаг 4: Обновляем объект в сессии.
         db.refresh(db_analysis) 
 
     return db_analysis

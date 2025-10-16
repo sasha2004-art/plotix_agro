@@ -6,10 +6,11 @@ from dotenv import load_dotenv
 import models
 import schemas
 from database import engine
-# 1. Импортируем НОВУЮ зависимость
+# 1. Импортируем НОВУЮ зависимость и новый роутер
 from auth import router as auth_router, get_current_user_ws
 from analysis import router as analysis_router
 from fields import router as fields_router
+from users import router as users_router # <-- ДОБАВЛЕНО
 from websocket_manager import manager 
 
 models.Base.metadata.create_all(bind=engine)
@@ -28,6 +29,7 @@ api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(auth_router)
 api_router.include_router(analysis_router)
 api_router.include_router(fields_router)
+api_router.include_router(users_router) # <-- ДОБАВЛЕНО
 app.include_router(api_router)
 
 @app.websocket("/ws")

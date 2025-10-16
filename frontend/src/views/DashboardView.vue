@@ -9,15 +9,10 @@
       <Card v-if="newGeometry" class="mb-4 flex-shrink-0">
         <CardHeader>
           <CardTitle>Новое поле</CardTitle>
-          <CardDescription
-            >Задайте название для выделенной области.</CardDescription
-          >
+          <CardDescription>Задайте название для выделенной области.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form
-            @submit.prevent="handleCreateField"
-            class="flex items-end space-x-4"
-          >
+          <form @submit.prevent="handleCreateField" class="flex items-end space-x-4">
             <div class="flex-grow">
               <Label for="fieldName">Название поля</Label>
               <Input
@@ -27,33 +22,23 @@
                 required
               />
             </div>
-            <Button type="submit" :disabled="isSaving">{{
-              isSaving ? "Сохранение..." : "Сохранить"
-            }}</Button>
+            <Button type="submit" :disabled="isSaving">{{ isSaving ? "Сохранение..." : "Сохранить" }}</Button>
             <Button variant="ghost" @click="cancelCreation">Отмена</Button>
           </form>
           <p v-if="error" class="text-destructive text-sm mt-2">{{ error }}</p>
         </CardContent>
       </Card>
 
-      <div class="flex-1 overflow-y-auto pr-2">
-        <div v-if="isLoading" class="space-y-4">
-          <FieldCardSkeleton v-for="i in 3" :key="i" />
+      <div class="flex-1 overflow-y-auto pr-2 border rounded-lg">
+        <div v-if="isLoading" class="divide-y">
+          <FieldListItemSkeleton v-for="i in 4" :key="i" />
         </div>
-        <div
-          v-else-if="!fields.length"
-          class="h-full flex flex-col items-center justify-center text-center p-8 border-2 border-dashed rounded-lg"
-        >
+        <div v-else-if="!fields.length" class="h-full flex flex-col items-center justify-center text-center p-8">
           <h2 class="text-xl font-semibold">У вас пока нет полей</h2>
-          <p class="text-muted-foreground mt-2">
-            Нажмите "Создать новое поле", чтобы начать.
-          </p>
+          <p class="text-muted-foreground mt-2">Нажмите "Создать новое поле", чтобы начать.</p>
         </div>
-        <div
-          v-else
-          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4"
-        >
-          <FieldCard
+        <div v-else class="divide-y">
+          <FieldListItem
             v-for="field in fields"
             :key="field.id"
             :field="field"
@@ -63,14 +48,12 @@
       </div>
     </aside>
 
-    <main
-      class="flex-1 h-full min-h-[300px] lg:min-h-0 rounded-lg overflow-hidden relative"
-    >
+    <main class="flex-1 h-full min-h-[300px] lg:min-h-0 rounded-lg overflow-hidden relative">
       <div
         v-if="isCreationMode"
         class="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-background/80 text-foreground px-4 py-2 rounded-full shadow-lg animate-pulse"
       >
-        <p>Выделите ваше поле на карте, используя инструмент "Полигон"(p).</p>
+        <p>Выделите ваше поле на карте, используя инструмент "Полигон".</p>
       </div>
       <MapComponent
         :fields="fields"
@@ -91,8 +74,8 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from "vue";
 import MapComponent from "@/components/MapComponent.vue";
-import FieldCard from "@/components/FieldCard.vue";
-import FieldCardSkeleton from "@/components/FieldCardSkeleton.vue";
+import FieldListItem from "@/components/FieldListItem.vue"; // <-- ИЗМЕНЕНО
+import FieldListItemSkeleton from "@/components/FieldListItemSkeleton.vue"; // <-- ИЗМЕНЕНО
 import FieldDetailModal from "@/components/FieldDetailModal.vue";
 import fieldService from "@/services/fieldService";
 import websocketService from "@/services/websocketService";
@@ -192,8 +175,6 @@ watch(websocketService.lastMessage, (newMessage) => {
   
   const { event } = newMessage;
   
-  // Если пришло сообщение о завершении любого анализа,
-  // просто перезапрашиваем список полей, чтобы обновить статусы на карточках.
   if (event === "detailed_analysis_complete" || event === "fast_analysis_complete") {
      fetchFields();
   }

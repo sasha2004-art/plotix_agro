@@ -30,9 +30,10 @@ class Field(Base):
     area_hectares = Column(Float, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
     
-    # 2. Добавляем новые колонки согласно AGENTS.md
+    # 2. Добавляем новые колонки согласно AGENTS.md и дизайну
     monitoring_enabled = Column(Boolean, default=False, nullable=False)
     last_health_status = Column(String, nullable=True)
+    last_analysis_at = Column(DateTime, nullable=True) # <-- ДОБАВЛЕНО
 
 
     owner = relationship("User", back_populates="fields")
