@@ -19,12 +19,12 @@ def build_prompt(statistics: dict) -> str:
     
     prompt_parts = [
         "ТЫ — ИИ-ассистент для агронома. Твоя задача — проанализировать данные со спутникового снимка и предоставить краткие, четкие выводы и практические рекомендации.",
-        "Всегда отвечай в формате JSON.",
+        "Всегда отвечай в формате JSON строго без дополнительных комментариев.",
         "Вот данные анализа поля в формате JSON:",
         f"```json\n{json.dumps(statistics, indent=2)}\n```",
         "Твой ответ ДОЛЖЕН быть JSON-объектом со следующей структурой:",
-        '{ "summary": "Краткий вывод о состоянии поля на 1-2 предложения.", "recommendations": ["Список из 2-3 практических рекомендаций в виде строк."] }',
-        "Не добавляй никаких других пояснений или текста до или после JSON-объекта."
+        '{\n  "summary": "Краткий вывод о состоянии поля на 1-2 предложения, основанный на всех индексах.",\n  "recommendations": ["Список из 2-3 практических рекомендаций в виде строк."],\n  "health_status": "Выбери строго одно из значений: GOOD, NEEDS_ATTENTION или POOR."\n}',
+        "health_status обязан отражать общий вывод по данным. Не добавляй никаких других пояснений или текста до или после JSON-объекта."
     ]
     return "\n".join(prompt_parts)
 
@@ -56,8 +56,13 @@ async def _call_groq_api_with_retry(prompt: str) -> dict:
         interpretation = json.loads(response_content)
         
         # Простая валидация ответа
-        if "summary" in interpretation and "recommendations" in interpretation:
-            print("Groq API call successful.")
+        if (
+            "summary" in interpretation
+            and "recommendations" in interpretation
+            and "health_status" in interpretation
+            and interpretation["health_status"] in {"GOOD", "NEEDS_ATTENTION", "POOR"}
+        ):
+            print("Groq API call successful with valid structure.")
             return interpretation
         else:
             # Если Groq вернул не то, что мы ждали, это тоже ошибка, нужно повторить

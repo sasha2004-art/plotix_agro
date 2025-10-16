@@ -143,13 +143,15 @@ async def analysis_callback(
         return {"message": "Callback for FAILED task processed."}
 
     # Логика для успешных результатов
-    final_result_data = data.result_data
+    final_result_data = data.result_data or {}
     
     # Если это ДЕТАЛЬНЫЙ анализ, обогащаем его данными от LLM
     if analysis_record.analysis_type == 'DETAILED' and data.status == 'SUCCESS':
         print(f"[{data.analysis_id}] Received data from worker. Calling LLM for interpretation...")
-        interpretation = await get_interpretation_from_llm(data.result_data.get("statistics", {}))
+        interpretation = await get_interpretation_from_llm(final_result_data.get("statistics", {}))
         final_result_data['interpretation'] = interpretation
+        if interpretation and interpretation.get('health_status'):
+            final_result_data['health_status'] = interpretation['health_status']
     
     # Обновляем запись в БД финальными данными
     updated_analysis = crud.update_analysis_status(

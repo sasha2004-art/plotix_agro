@@ -65,17 +65,6 @@ const cropLabel = computed(() => {
   return crop ? crop : 'Культура не указана';
 });
 
-const modelProbabilities = computed(() => {
-  const probabilities = detailedAnalysisResult.value?.health_model?.probabilities;
-  if (!probabilities) {
-    return null;
-  }
-  return Object.entries(probabilities).map(([label, probability]) => ({
-    label,
-    value: Number(probability),
-  }));
-});
-
 const chartData = computed(() => {
   return detailedAnalysisResult.value?.charts?.[`${activeChart.value}_histogram`] || [];
 });
@@ -189,22 +178,6 @@ watch(websocketService.lastMessage, (newMessage) => {
               </div>
 
               <div v-if="detailedAnalysisState === 'success' && detailedAnalysisResult" class="space-y-6">
-                <!-- --- ОБНОВЛЕННЫЙ БЛОК ДЛЯ МИНИАТЮРЫ --- -->
-                <!-- <div v-if="detailedAnalysisResult.source_image?.thumbnail_base64 || detailedAnalysisResult.source_image?.thumbnail_url" class="border rounded-lg p-4">
-                    <h4 class="font-semibold text-primary mb-2">Снимок, использованный для анализа</h4>
-                    <p class="text-sm text-muted-foreground mb-3">
-                        Дата съемки: {{ formatDate(detailedAnalysisResult.source_image.datetime) }}. 
-                        Облачность: {{ detailedAnalysisResult.source_image.cloud_cover }}%.
-                    </p>
-                    <img 
-                        :src="detailedAnalysisResult.source_image.thumbnail_base64 || detailedAnalysisResult.source_image.thumbnail_url" 
-                        alt="Satellite image used for analysis"
-                        class="rounded-md border"
-                    />
-                    <p class="text-xs text-muted-foreground mt-2">Это изображение может отличаться от карты-подложки, так как оно является самым актуальным на момент анализа.</p>
-                </div> -->
-                <!-- --- КОНЕЦ ОБНОВЛЕННОГО БЛОКА --- -->
-
                 <!-- Блок "Сводка Анализа" -->
                 <div class="p-4 border rounded-lg bg-card">
                   <h3 class="text-xl font-semibold mb-3">Сводка Анализа</h3>
@@ -218,14 +191,6 @@ watch(websocketService.lastMessage, (newMessage) => {
                     <div>
                       <h4 class="font-semibold text-primary mb-1">Выводы:</h4>
                       <p class="text-muted-foreground">{{ detailedAnalysisResult.interpretation.summary }}</p>
-                    </div>
-                    <div v-if="modelProbabilities" class="space-y-1">
-                      <h4 class="font-semibold text-primary">Вероятности модели:</h4>
-                      <ul class="text-sm text-muted-foreground space-y-0.5">
-                        <li v-for="item in modelProbabilities" :key="item.label">
-                          {{ item.label }} — {{ (item.value * 100).toFixed(1) }}%
-                        </li>
-                      </ul>
                     </div>
                     <div>
                       <h4 class="font-semibold text-primary mb-2">Рекомендации:</h4>
