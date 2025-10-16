@@ -235,4 +235,4 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
                     thumbnail_url = thumbnail_asset.href
                 else:
                     # Если готовой миниатюры нет, генерируем свою
-                    print(f"[{analysis_id}] No thumbnail asset found. Generating our
+                    print(f"[{analysis_id}] No thumbnail asset found. Generating our own.")
