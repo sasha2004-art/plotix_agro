@@ -220,7 +220,7 @@ watch(websocketService.lastMessage, (newMessage) => {
                   >
                     {{ metric.label }}
                   </Button>
-                  <div class="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-64 p-3 bg-card border rounded-lg shadow-lg text-sm text-foreground opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                  <div class="absolute top-full left-0 mt-2 w-64 p-3 bg-card border rounded-lg shadow-lg text-sm text-foreground opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
                     {{ metric.description }}
                   </div>
                 </div>
