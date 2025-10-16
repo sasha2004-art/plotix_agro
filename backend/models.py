@@ -38,7 +38,11 @@ class Field(Base):
 
 
     owner = relationship("User", back_populates="fields")
-    analysis_results = relationship("AnalysisResult", back_populates="field")
+    analysis_results = relationship(
+        "AnalysisResult",
+        back_populates="field",
+        cascade="all, delete-orphan"
+    )
 
 class AnalysisResult(Base):
     __tablename__ = "analysis_results"
