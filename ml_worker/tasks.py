@@ -174,6 +174,12 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
         
         health_status = determine_health_status(analysis_data["statistics"])
         
+        # --- ИСПРАВЛЕНИЕ ЗДЕСЬ ---
+        # Безопасно получаем объект миниатюры. Если его нет, thumbnail_asset будет None.
+        thumbnail_asset = item.assets.get("thumbnail")
+        # Получаем URL, только если thumbnail_asset существует. В противном случае - None.
+        thumbnail_url = thumbnail_asset.href if thumbnail_asset else None
+
         final_result = {
             "corrected_geometry": mapping(shape(corrected_geometry)),
             "statistics": analysis_data["statistics"],
@@ -183,8 +189,8 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
                 "id": item.id,
                 "datetime": item.properties['datetime'],
                 "cloud_cover": item.properties['eo:cloud_cover'],
-                # --- ДОБАВЛЕННАЯ СТРОКА ---
-                "thumbnail_url": item.assets["thumbnail"].href 
+                # Используем нашу безопасную переменную
+                "thumbnail_url": thumbnail_url
             }
         }
         
@@ -218,13 +224,17 @@ def run_fast_analysis_task(analysis_id: str, field_id: int, geometry: dict, sear
             send_callback(analysis_id, "SUCCESS", result)
             return f"Analysis {analysis_id} finished: No imagery found."
 
+        # Точно такое же исправление применяем и здесь, на всякий случай
+        thumbnail_asset = item.assets.get("thumbnail")
+        thumbnail_url = thumbnail_asset.href if thumbnail_asset else None
+
         cloud_cover = item.properties.get("eo:cloud_cover", "N/A")
         collected_date = item.properties["datetime"]
         print(f"[{analysis_id}] Found imagery. Date: {collected_date}, Clouds: {cloud_cover}%")
         
         result = { 
             "status": "found", 
-            "image_thumbnail": item.assets["thumbnail"].href, 
+            "image_thumbnail": thumbnail_url, # Используем безопасную переменную
             "image_date": collected_date, 
             "cloud_cover": cloud_cover 
         }
