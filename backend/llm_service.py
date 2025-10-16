@@ -2,7 +2,9 @@
 
 import os
 import json
+import random
 from groq import AsyncGroq
+from tenacity import retry, stop_after_attempt, wait_exponential, wait_random 
 
 # Загружаем ключ API из переменных окружения
 API_KEY = os.getenv("GROQ_API_KEY")
@@ -26,9 +28,53 @@ def build_prompt(statistics: dict) -> str:
     ]
     return "\n".join(prompt_parts)
 
+@retry(
+    # Pillar 1: Делаем не более 3 попыток (1 первая + 2 повторных)
+    stop=stop_after_attempt(3), 
+    
+    # Pillar 2 & 3: Настраиваем "умное ожидание"
+    # Сначала ждем экспоненциально (1с*2^0=1с, 1с*2^1=2с, ...), но не меньше 1с и не больше 10с
+    # А затем добавляем "дрожание" - случайную задержку от 0 до 2 секунд.
+    wait=wait_exponential(multiplier=1, min=1, max=10) + wait_random(0, 2)
+)
+async def _call_groq_api_with_retry(prompt: str) -> dict:
+    """
+    Внутренняя, "обернутая" в логику повторов функция.
+    Она будет автоматически перезапускаться декоратором @retry в случае ошибки.
+    """
+    print("Attempting to call Groq API...")
+    try:
+        chat_completion = await client.chat.completions.create(
+            messages=[{"role": "user", "content": prompt}],
+            model="llama-3.1-8b-instant",
+            temperature=0.4,
+            max_tokens=1024,
+            top_p=1,
+            response_format={"type": "json_object"},
+        )
+        response_content = chat_completion.choices[0].message.content
+        interpretation = json.loads(response_content)
+        
+        # Простая валидация ответа
+        if "summary" in interpretation and "recommendations" in interpretation:
+            print("Groq API call successful.")
+            return interpretation
+        else:
+            # Если Groq вернул не то, что мы ждали, это тоже ошибка, нужно повторить
+            print("LLM returned incomplete JSON. Forcing a retry...")
+            raise ValueError("Incomplete JSON structure from LLM.")
+
+    except Exception as e:
+        # Если произошла любая ошибка (сетевая, 500 от сервера, и т.д.)
+        # мы просто выводим сообщение и "перевыбрасываем" исключение.
+        # Tenacity поймает его и решит, нужно ли делать еще одну попытку.
+        print(f"An error occurred: {e}. Tenacity will handle the retry if attempts are left.")
+        raise e
+
 async def get_interpretation_from_llm(statistics: dict) -> dict:
     """
-    Отправляет данные в Groq API и возвращает структурированный ответ.
+    Основная функция, которую вызывает остальной код.
+    Она скрывает в себе всю сложность повторных попыток.
     """
     if not statistics:
         return {
@@ -39,34 +85,17 @@ async def get_interpretation_from_llm(statistics: dict) -> dict:
     prompt = build_prompt(statistics)
     
     try:
-        chat_completion = await client.chat.completions.create(
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt,
-                }
-            ],
-            # --- ИЗМЕНЕНИЕ ЗДЕСЬ ---
-            model="llama-3.1-8b-instant",  # Используем актуальную и быструю модель
-            temperature=0.4,
-            max_tokens=1024,
-            top_p=1,
-            response_format={"type": "json_object"}, # Принудительный JSON-ответ
-        )
-        
-        response_content = chat_completion.choices[0].message.content
-        interpretation = json.loads(response_content)
-        
-        # Простая валидация
-        if "summary" in interpretation and "recommendations" in interpretation:
-            return interpretation
-        else:
-            raise ValueError("LLM returned incomplete JSON structure.")
-
+        # Мы вызываем нашу "умную" функцию.
+        # Если она успешно вернет результат (даже со второй или третьей попытки),
+        # мы просто получим его здесь.
+        return await _call_groq_api_with_retry(prompt)
     except Exception as e:
-        print(f"Error calling Groq API or parsing response: {e}")
-        # Возвращаем дефолтный ответ в случае любой ошибки
+        # Этот блок `except` сработает только в одном случае:
+        # если ВСЕ попытки, определенные в @retry (в нашем случае 3), провалились.
+        # Это наша последняя линия обороны.
+        print(f"Failed to get interpretation from LLM after all retries. Error: {e}")
+        # Возвращаем пользователю осмысленное сообщение об ошибке
         return {
-            "summary": "Не удалось получить интерпретацию от ИИ-ассистента.",
-            "recommendations": ["Проверьте статистику вручную и попробуйте провести анализ позже."]
+            "summary": "Не удалось получить интерпретацию от ИИ-ассистента. Сервис временно недоступен.",
+            "recommendations": ["Статистика рассчитана, но рекомендации от ИИ получить не удалось. Пожалуйста, попробуйте провести анализ позже."]
         }

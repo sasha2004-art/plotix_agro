@@ -172,7 +172,7 @@ watch(websocketService.lastMessage, (newMessage) => {
 
               <div v-if="detailedAnalysisState === 'success' && detailedAnalysisResult" class="space-y-6">
                 <!-- --- ОБНОВЛЕННЫЙ БЛОК ДЛЯ МИНИАТЮРЫ --- -->
-                <div v-if="detailedAnalysisResult.source_image?.thumbnail_base64 || detailedAnalysisResult.source_image?.thumbnail_url" class="border rounded-lg p-4">
+                <!-- <div v-if="detailedAnalysisResult.source_image?.thumbnail_base64 || detailedAnalysisResult.source_image?.thumbnail_url" class="border rounded-lg p-4">
                     <h4 class="font-semibold text-primary mb-2">Снимок, использованный для анализа</h4>
                     <p class="text-sm text-muted-foreground mb-3">
                         Дата съемки: {{ formatDate(detailedAnalysisResult.source_image.datetime) }}. 
@@ -184,7 +184,7 @@ watch(websocketService.lastMessage, (newMessage) => {
                         class="rounded-md border"
                     />
                     <p class="text-xs text-muted-foreground mt-2">Это изображение может отличаться от карты-подложки, так как оно является самым актуальным на момент анализа.</p>
-                </div>
+                </div> -->
                 <!-- --- КОНЕЦ ОБНОВЛЕННОГО БЛОКА --- -->
 
                 <!-- Блок "Сводка Анализа" -->
