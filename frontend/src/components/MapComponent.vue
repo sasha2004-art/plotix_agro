@@ -13,7 +13,7 @@ const props = defineProps({
   fields: { type: Array, default: () => [] },
   selectedFieldId: { type: [Number, String, null], default: null },
   readOnly: { type: Boolean, default: false },
-  activeLayers: { type: Array, default: () => [] }, // <-- НОВЫЙ PROP
+  activeLayers: { type: Array, default: () => [] },
 });
 
 const emit = defineEmits(['polygon-drawn', 'field-clicked']);
@@ -21,11 +21,10 @@ const emit = defineEmits(['polygon-drawn', 'field-clicked']);
 const mapContainer = ref(null);
 let map = null;
 let draw = null;
-const currentLayerIds = new Set(); // <-- ДЛЯ ОТСЛЕЖИВАНИЯ СЛОЕВ
+const currentLayerIds = new Set();
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
 
-// --- Хелпер для вычисления BBox ---
 const getBoundingBox = (geometry) => {
   const coords = geometry.coordinates[0];
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -56,8 +55,8 @@ onMounted(() => {
     map = new mapboxgl.Map({
       container: mapContainer.value,
       style: 'mapbox://styles/mapbox/satellite-streets-v12',
-      center: [-98.5795, 39.8283],
-      zoom: 3,
+      center: [45, 54], // <-- ИЗМЕНЕНИЕ ЗДЕСЬ
+      zoom: 4,         // <-- И ИЗМЕНЕНИЕ ЗДЕСЬ
     });
 
     if (!props.readOnly) {
@@ -103,10 +102,10 @@ onMounted(() => {
       
       if (props.fields.length > 0) {
         drawExistingFields(props.fields);
-        zoomToFeatures(props.fields);
+        // Не центрируемся на полях при первой загрузке, чтобы показать общую карту
+        // zoomToFeatures(props.fields);
       }
       
-      // Инициализируем слои при загрузке карты
       updateActiveLayers(props.activeLayers);
     });
   }
@@ -125,24 +124,21 @@ const drawExistingFields = (fieldsToDraw) => {
   map.getSource('user-fields-source').setData(geojson);
 };
 
-// --- ОСНОВНАЯ ЛОГИКА ОБНОВЛЕНИЯ СЛОЕВ ---
 const updateActiveLayers = (layers) => {
   if (!map || !map.isStyleLoaded()) return;
 
-  // Удаляем все старые слои
   currentLayerIds.forEach(id => {
     if (map.getLayer(id)) map.removeLayer(id);
     if (map.getSource(id)) map.removeSource(id);
   });
   currentLayerIds.clear();
 
-  // Добавляем новые
   layers.forEach(layer => {
     if (layer.type === 'image' && layer.url && layer.geometry) {
       const sourceId = layer.id;
       const layerId = layer.id;
       
-      if (map.getSource(sourceId)) return; // Уже существует
+      if (map.getSource(sourceId)) return;
 
       const coordinates = getBoundingBox(layer.geometry);
 
@@ -166,8 +162,10 @@ const updateActiveLayers = (layers) => {
 watch(() => props.fields, (newFields, oldFields) => {
   if (map && oldFields) {
     drawExistingFields(newFields);
-    if (newFields.length > 0 && oldFields.length === 0) {
-      zoomToFeatures(newFields);
+    // Условие, чтобы карта не "прыгала" обратно к общему виду при каждом обновлении
+    if (newFields.length > 0 && oldFields.length === 0 && !props.selectedFieldId) {
+      // Можно раскомментировать, если хотите, чтобы при появлении первого поля карта приближалась к нему
+      // zoomToFeatures(newFields);
     }
   }
 }, { deep: true });
@@ -177,7 +175,7 @@ watch(() => props.selectedFieldId, (newId) => {
   const selectedFieldSource = map.getSource('selected-field-source');
   if (newId === null) {
     selectedFieldSource.setData({ type: 'FeatureCollection', features: [] });
-    if(!props.readOnly) zoomToFeatures(props.fields);
+    if(!props.readOnly && props.fields.length > 0) zoomToFeatures(props.fields);
   } else {
     const selectedField = props.fields.find(f => f.id === newId);
     if (selectedField) {

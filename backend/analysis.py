@@ -1,3 +1,5 @@
+# backend/analysis.py
+
 import os
 import json
 from uuid import UUID
@@ -11,7 +13,7 @@ from database import SessionLocal
 from auth import get_current_user
 from tasks import trigger_fast_analysis_task, trigger_detailed_analysis_task
 from websocket_manager import manager
-from llm_service import get_interpretation_from_llm  # <-- Импорт нашего нового сервиса
+from llm_service import get_interpretation_from_llm
 
 router = APIRouter(
     prefix="/analysis",
@@ -122,13 +124,11 @@ async def analysis_callback(
     if not WORKER_SECRET or x_worker_token != WORKER_SECRET:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid worker token")
 
-    # Получаем запись анализа из БД
     analysis_record = crud.get_analysis_by_id(db, data.analysis_id)
     if not analysis_record:
         print(f"Callback received for unknown analysis_id: {data.analysis_id}")
         return {"message": "Callback received for unknown analysis."}
 
-    # Если воркер вернул ошибку, просто сохраняем ее и уведомляем пользователя
     if data.status == "FAILED":
         updated_analysis = crud.update_analysis_status(
             db, 
@@ -136,33 +136,33 @@ async def analysis_callback(
             status="FAILED",
             result_data=data.result_data
         )
-        # Отправляем сообщение об ошибке
         event_type = "fast_analysis_complete" if analysis_record.analysis_type == 'FAST' else "detailed_analysis_complete"
         websocket_message = {"event": event_type, "task_id": str(data.analysis_id), "field_id": analysis_record.field_id, "status": "FAILED", "result": data.result_data}
         await manager.send_personal_message(json.dumps(websocket_message), analysis_record.field.owner_id)
         return {"message": "Callback for FAILED task processed."}
 
-    # Логика для успешных результатов
     final_result_data = data.result_data or {}
     
     # --- БЛОК ИЗМЕНЕН ---
     if analysis_record.analysis_type == 'DETAILED' and data.status == 'SUCCESS':
         print(f"[{data.analysis_id}] Received data from worker. Calling LLM for interpretation...")
         
-        # Получаем связанные данные поля из записи анализа
         field_info = analysis_record.field
         if field_info:
+            # Получаем интерпретацию от LLM
             interpretation = await get_interpretation_from_llm(
                 statistics=final_result_data.get("statistics", {}),
-                field_area_hectares=field_info.area_hectares,
-                crop_type=field_info.crop
             )
+            # Добавляем весь блок интерпретации в финальный результат
             final_result_data['interpretation'] = interpretation
-            if interpretation and interpretation.get('health_status'):
-                final_result_data['health_status'] = interpretation['health_status']
+            
+            # ВАЖНО: Безопасно проверяем и копируем health_status на верхний уровень
+            # Это ключевое исправление. Метод .get() не вызовет ошибку, если ключа нет.
+            health_status = interpretation.get('health_status')
+            if health_status:
+                final_result_data['health_status'] = health_status
         else:
-             # Обработка случая, если поле не найдено (маловероятно)
-            final_result_data['interpretation'] = {"summary": "Ошибка: не удалось найти данные о поле для полного анализа.", "detailed_recommendations": []}
+            final_result_data['interpretation'] = {"summary": "Ошибка: не удалось найти данные о поле для полного анализа.", "recommendations": []}
 
     # --- КОНЕЦ ИЗМЕНЕНИЙ ---
     
@@ -176,7 +176,6 @@ async def analysis_callback(
     if not updated_analysis:
         return {"message": "Could not update analysis in DB."}
         
-    # Отправляем полный результат пользователю через WebSocket
     owner_id = updated_analysis.field.owner_id
     event_type = "fast_analysis_complete" if updated_analysis.analysis_type == 'FAST' else "detailed_analysis_complete"
     
