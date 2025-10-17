@@ -9,10 +9,10 @@ const router = useRouter();
 const user = ref(null);
 
 const navLinks = [
-  { to: '/dashboard', icon: LayoutGrid, text: 'Дашборд' },
-  // { to: '/dashboard/map', icon: Map, text: 'Карта полей' },
-  { to: '/dashboard/settings', icon: Settings, text: 'Настройки' },
-  { to: '/dashboard/help', icon: HelpCircle, text: 'Помощь' },
+  { to: '/monitoring', icon: LayoutGrid, text: 'Мониторинг' },
+  // { to: '/monitoring/map', icon: Map, text: 'Карта полей' },
+  { to: '/monitoring/settings', icon: Settings, text: 'Настройки' },
+  { to: '/monitoring/help', icon: HelpCircle, text: 'Помощь' },
 ];
 
 const fetchUser = async () => {

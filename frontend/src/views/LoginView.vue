@@ -26,7 +26,7 @@ const handleLogin = async () => {
       password: password.value,
     });
     localStorage.setItem('access_token', response.data.access_token);
-    router.push('/dashboard');
+    router.push('/monitoring');
   } catch (err) {
     error.value = 'Не удалось войти. Проверьте email и пароль.';
     console.error(err);

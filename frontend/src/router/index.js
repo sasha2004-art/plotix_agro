@@ -4,8 +4,8 @@ import { createRouter, createWebHistory } from 'vue-router';
 import LandingView from '../views/LandingView.vue';
 import LoginView from '../views/LoginView.vue';
 import RegisterView from '../views/RegisterView.vue';
-import DashboardView from '../views/DashboardView.vue';
-import DashboardLayout from '../layouts/DashboardLayout.vue';
+import MonitoringView from '../views/MonitoringView.vue';
+import MonitoringLayout from '../layouts/MonitoringLayout.vue';
 import NotFoundView from '../views/NotFoundView.vue';
 import ServerErrorView from '../views/ServerErrorView.vue';
 import PresentationView from '../views/PresentationView.vue';
@@ -42,14 +42,14 @@ const routes = [
     component: RegisterView,
   },
   {
-    path: '/dashboard',
-    component: DashboardLayout,
+    path: '/monitoring',
+    component: MonitoringLayout,
     meta: { requiresAuth: true },
     children: [
       {
         path: '',
-        name: 'Dashboard',
-        component: DashboardView,
+        name: 'Monitoring',
+        component: MonitoringView,
       },
       {
         path: 'settings', // -> будет доступен по /dashboard/settings
