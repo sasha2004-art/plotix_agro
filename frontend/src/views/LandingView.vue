@@ -47,7 +47,7 @@
           </div>
           <div class="relative">
             <div class="aspect-video bg-gradient-to-br from-green-100 to-green-50 rounded-2xl shadow-2xl overflow-hidden">
-              <img src="/static/image_2025-10-17_18-40-45.png" alt="Dashboard Preview" class="w-full h-full object-cover" />
+              <img src="/static/page1.png" alt="Dashboard Preview" class="w-full h-full object-cover" />
             </div>
           </div>
         </div>
@@ -89,7 +89,7 @@
           </div>
           <div class="order-first lg:order-last">
             <div class="aspect-video bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200">
-              <img src="/static/demo_step1_draw.png" alt="Satellite Monitoring" class="w-full h-full object-cover" />
+              <img src="/static/satelit_image.png" alt="Satellite Monitoring" class="w-full h-full object-cover" />
             </div>
           </div>
         </div>
@@ -98,7 +98,7 @@
         <div class="grid lg:grid-cols-2 gap-12 items-center mb-20">
           <div class="order-last lg:order-first">
             <div class="aspect-video bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200 p-4">
-              <img src="https://i.imgur.com/eP6b2hN.png" alt="AI Analytics" class="w-full h-full object-contain" />
+              <img src="/static/ai-static.png" alt="AI Analytics" class="w-full h-full object-contain" />
             </div>
           </div>
           <div>
@@ -153,7 +153,7 @@
           </div>
           <div class="order-first lg:order-last">
             <div class="aspect-video bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200 p-4">
-              <img src="https://i.imgur.com/GCRiC0x.png" alt="Analytics" class="w-full h-full object-contain" />
+              <img src="/static/deep-static.png" alt="Analytics" class="w-full h-full object-contain" />
             </div>
           </div>
         </div>
