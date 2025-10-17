@@ -3,7 +3,7 @@
 import os
 import requests
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import warnings
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import io
@@ -149,20 +149,31 @@ def create_rgb_thumbnail_base64(bands: dict) -> str | None:
         print(f"WARNING: Could not generate thumbnail. Reason: {e}")
         return None
 
-# --- Основная задача Celery ---
-
+# --- ИЗМЕНЕНА ВСЯ ОСНОВНАЯ ЗАДАЧА ---
 @shared_task(name="run_detailed_analysis_task", bind=True, default_retry_delay=60, max_retries=3)
-def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: dict):
+def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: dict, last_analysis_date_str: str | None = None):
     try:
-        print(f"[{analysis_id}] Received detailed analysis task for field {field_id}.")
+        print(f"[{analysis_id}] Received task for field {field_id}. Last analysis: {last_analysis_date_str}")
         
         catalog = Client.open(
             "https://planetarycomputer.microsoft.com/api/stac/v1",
             modifier=planetary_computer.sign_inplace,
         )
         
+        # --- Логика поиска снимков ---
+        time_range = "latest"
+        if last_analysis_date_str:
+            last_date = datetime.fromisoformat(last_analysis_date_str).replace(tzinfo=timezone.utc)
+            # Добавляем 1 день, чтобы не найти тот же самый снимок
+            start_date = last_date + timedelta(days=1)
+            end_date = datetime.now(timezone.utc)
+            time_range = f"{start_date.isoformat()}/{end_date.isoformat()}"
+            print(f"[{analysis_id}] Monitoring mode: Searching for images in range {time_range}")
+
         search = catalog.search(
-            collections=["sentinel-2-l2a"], intersects=geometry,
+            collections=["sentinel-2-l2a"],
+            intersects=geometry,
+            datetime=time_range,
             query={"eo:cloud_cover": {"lt": 20}},
             sortby=[{"field": "datetime", "direction": "desc"}],
             limit=5
@@ -170,8 +181,15 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
         
         items = list(search.items())
         if not items:
-            raise ValueError("Не найдено подходящих спутниковых снимков за последнее время.")
+            # Если это был мониторинг, сообщаем бэкенду, что новых данных нет
+            if last_analysis_date_str:
+                print(f"[{analysis_id}] No new images found for monitoring. Sending NO_NEW_DATA.")
+                send_callback(analysis_id, "NO_NEW_DATA")
+                return # Завершаем задачу
+            else: # Если это был ручной запуск
+                raise ValueError("Не найдено подходящих спутниковых снимков за последнее время.")
 
+        # --- Основной цикл обработки остается прежним ---
         analysis_successful = False
         final_result_data = None
         
@@ -189,25 +207,17 @@ def run_detailed_analysis_task(self, analysis_id: str, field_id: int, geometry: 
                     raise ValueError("Не удалось рассчитать статистику для этого снимка.")
 
                 thumbnail_asset = item.assets.get("thumbnail")
-                
                 thumbnail_url = thumbnail_asset['href'] if thumbnail_asset else None
-                thumbnail_base64 = None
-                if not thumbnail_url:
-                    print(f"[{analysis_id}] No thumbnail asset found. Generating our own.")
-                    thumbnail_base64 = create_rgb_thumbnail_base64(clipped_bands)
-
-                # Собираем финальный результат
+                thumbnail_base64 = create_rgb_thumbnail_base64(clipped_bands) if not thumbnail_url else None
+                
                 final_result_data = {
                     **analysis_data,
                     "source_image": {
-                        "id": item.id,
-                        "datetime": item.properties['datetime'],
+                        "id": item.id, "datetime": item.properties['datetime'],
                         "cloud_cover": item.properties.get('eo:cloud_cover'),
-                        "thumbnail_url": thumbnail_url,
-                        "thumbnail_base64": thumbnail_base64
+                        "thumbnail_url": thumbnail_url, "thumbnail_base64": thumbnail_base64
                     }
                 }
-                
                 analysis_successful = True
                 print(f"[{analysis_id}] Successfully processed image {item.id}. Analysis complete.")
                 break

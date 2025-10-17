@@ -117,6 +117,27 @@ def update_field_details(
         raise HTTPException(status_code=404, detail="Field not found")
     return updated_field
 
+# --- ДОБАВЛЕН НОВЫЙ ЭНДПОИНТ ---
+@router.patch("/{field_id}/monitoring", response_model=schemas.FieldOut)
+def update_field_monitoring(
+    field_id: int,
+    monitoring_data: schemas.FieldMonitoringUpdate,
+    db: Session = Depends(get_db),
+    current_user: schemas.UserOut = Depends(get_current_user)
+):
+    """Включает или выключает автономный мониторинг для поля."""
+    field = crud.get_field_by_id(db, field_id)
+    if not field:
+        raise HTTPException(status_code=404, detail="Field not found")
+    if field.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized to update this field")
+    
+    # crud.update_field универсален и может принять новую схему
+    updated_field = crud.update_field(db=db, field_id=field_id, field_data=monitoring_data)
+    if not updated_field:
+        raise HTTPException(status_code=404, detail="Field not found while updating")
+    return updated_field
+# --- КОНЕЦ ДОБАВЛЕННОГО БЛОКА ---
 
 @router.delete("/{field_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_field_by_id(

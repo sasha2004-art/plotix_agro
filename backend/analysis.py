@@ -98,15 +98,10 @@ def start_detailed_analysis(
     except json.JSONDecodeError:
         crud.update_analysis_status(db, analysis_id=analysis_record.id, status="FAILED", result_data={"error": "Invalid geometry format"})
         raise HTTPException(status_code=500, detail="Could not parse field geometry.")
-
-    celery_task = trigger_detailed_analysis_task.delay(
-        str(analysis_record.id),
-        field.id,
-        geometry_dict
-    )
-    
+    # --- ИЗМЕНЕНИЕ: Передаем None, чтобы воркер искал самый свежий снимок ---
+    celery_task = trigger_detailed_analysis_task.delay(str(analysis_record.id), field.id, geometry_dict, None)
+    # --- КОНЕЦ ИЗМЕНЕНИЯ ---
     crud.update_celery_task_id(db, analysis_id=analysis_record.id, celery_task_id=celery_task.id)
-    
     return {"message": "Detailed analysis started", "task_id": analysis_record.id}
 
 @router.post("/callback", status_code=status.HTTP_200_OK)
@@ -115,65 +110,54 @@ async def analysis_callback(
     x_worker_token: str = Header(None),
     db: Session = Depends(get_db)
 ):
-    """
-    Этот эндпоинт принимает результаты от ML-воркера.
-    """
     WORKER_SECRET = os.getenv("WORKER_SECRET_TOKEN")
     if not WORKER_SECRET or x_worker_token != WORKER_SECRET:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid worker token")
 
-    # Получаем запись анализа из БД
     analysis_record = crud.get_analysis_by_id(db, data.analysis_id)
     if not analysis_record:
         print(f"Callback received for unknown analysis_id: {data.analysis_id}")
         return {"message": "Callback received for unknown analysis."}
 
-    # Если воркер вернул ошибку, просто сохраняем ее и уведомляем пользователя
+    # --- ДОБАВЛЕН БЛОК: ОБРАБОТКА НОВЫХ СТАТУСОВ ---
+    if data.status == "NO_NEW_DATA":
+        print(f"Callback for {data.analysis_id}: No new satellite data. Deleting analysis record.")
+        crud.delete_analysis_result(db, data.analysis_id)
+        # Уведомлять пользователя не нужно, т.к. ничего не произошло
+        return {"message": "Callback for NO_NEW_DATA processed."}
+    # --- КОНЕЦ ДОБАВЛЕННОГО БЛОКА ---
+
     if data.status == "FAILED":
-        updated_analysis = crud.update_analysis_status(
-            db, 
-            analysis_id=data.analysis_id,
-            status="FAILED",
-            result_data=data.result_data
+        crud.update_analysis_status(
+            db, analysis_id=data.analysis_id, status="FAILED", result_data=data.result_data
         )
-        # Отправляем сообщение об ошибке
-        event_type = "fast_analysis_complete" if analysis_record.analysis_type == 'FAST' else "detailed_analysis_complete"
+        event_type = "detailed_analysis_complete" # Ошибки мониторинга тоже приходят как детальный анализ
         websocket_message = {"event": event_type, "task_id": str(data.analysis_id), "field_id": analysis_record.field_id, "status": "FAILED", "result": data.result_data}
         await manager.send_personal_message(json.dumps(websocket_message), analysis_record.field.owner_id)
         return {"message": "Callback for FAILED task processed."}
 
-    # Логика для успешных результатов
     final_result_data = data.result_data or {}
     
-    # Если это ДЕТАЛЬНЫЙ анализ, обогащаем его данными от LLM
-    if analysis_record.analysis_type == 'DETAILED' and data.status == 'SUCCESS':
+    # Обогащаем данными от LLM и для ДЕТАЛЬНОГО, и для МОНИТОРИНГОВОГО анализа
+    if analysis_record.analysis_type in ['DETAILED', 'MONITORING'] and data.status == 'SUCCESS':
         print(f"[{data.analysis_id}] Received data from worker. Calling LLM for interpretation...")
         interpretation = await get_interpretation_from_llm(final_result_data.get("statistics", {}))
         final_result_data['interpretation'] = interpretation
         if interpretation and interpretation.get('health_status'):
             final_result_data['health_status'] = interpretation['health_status']
     
-    # Обновляем запись в БД финальными данными
     updated_analysis = crud.update_analysis_status(
-        db, 
-        analysis_id=data.analysis_id,
-        status=data.status,
-        result_data=final_result_data
+        db, analysis_id=data.analysis_id, status=data.status, result_data=final_result_data
     )
-
-    if not updated_analysis:
-        return {"message": "Could not update analysis in DB."}
+    if not updated_analysis: return {"message": "Could not update analysis in DB."}
         
-    # Отправляем полный результат пользователю через WebSocket
     owner_id = updated_analysis.field.owner_id
-    event_type = "fast_analysis_complete" if updated_analysis.analysis_type == 'FAST' else "detailed_analysis_complete"
+    # Все успешные анализы (включая мониторинг) отправляем как "detailed_analysis_complete"
+    event_type = "detailed_analysis_complete" 
     
     websocket_message = {
-        "event": event_type,
-        "task_id": str(updated_analysis.id),
-        "field_id": updated_analysis.field_id,
-        "status": updated_analysis.status,
-        "result": updated_analysis.result_data
+        "event": event_type, "task_id": str(updated_analysis.id), "field_id": updated_analysis.field_id,
+        "status": updated_analysis.status, "result": updated_analysis.result_data
     }
     await manager.send_personal_message(json.dumps(websocket_message), owner_id)
 

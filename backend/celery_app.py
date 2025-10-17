@@ -3,6 +3,7 @@
 import os
 from celery import Celery
 from dotenv import load_dotenv
+from datetime import timedelta
 
 load_dotenv()
 
@@ -21,7 +22,16 @@ celery_app = Celery(
     include=['backend.tasks'] # Указываем, где искать задачи
 )
 
-# Опциональная конфигурация
+# --- ДОБАВЛЕННЫЙ БЛОК: НАСТРОЙКА CELERY BEAT ---
+celery_app.conf.beat_schedule = {
+    'check-monitoring-every-24-hours': {
+        'task': 'backend.tasks.check_fields_for_monitoring',
+        # Запускаем каждые 24 часа. Для тестирования можно заменить на timedelta(minutes=1)
+        'schedule': timedelta(hours=24), 
+    },
+}
+# --- КОНЕЦ ДОБАВЛЕННОГО БЛОКА ---
+
 celery_app.conf.update(
     task_track_started=True,
 )
