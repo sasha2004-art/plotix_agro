@@ -224,11 +224,19 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                  </div>
             </section>
 
-            <!-- Слайд 12: Демонстрация 5 -->
+            <!-- Слайд 12: Демонстрация 5 (ИЗМЕНЕН) -->
             <section class="slide">
                 <div class="slide-content">
                     <h2 class="fade-in-up">Но это не всё.</h2>
-                    <h1 class="fade-in-up delay-1">Plotix Agro работает на вас <span class="green-text">автономно.</span></h1>
+                    <h1 class="fade-in-up delay-1">
+                        <span class="inline-logo-container">
+                            <span class="inline-logo-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="inline-logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.42 12.61a2.1 2.1 0 1 1 2.97 2.97L7.95 21 4 22l.99-3.95 5.43-5.44Z"/><path d="M14 4c6.42 6.5 10 14 10 14"/><path d="M13.5 8.5c4.5 4.5 8 10 8 10"/></svg>
+                            </span>
+                            Plotix Agro
+                        </span>
+                        работает на вас <span class="green-text">автономно.</span>
+                    </h1>
                     <p class="fade-in-up delay-2">Система сама следит за новыми снимками и предупредит вас, если состояние поля ухудшится.</p>
                 </div>
             </section>
@@ -431,6 +439,30 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     height: 60%;
     color: white;
 }
+
+/* --- НОВЫЕ СТИЛИ ДЛЯ ВСТРОЕННОГО ЛОГОТИПА --- */
+.inline-logo-container {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle; /* Выравнивание контейнера с текстом */
+}
+.inline-logo-icon {
+    width: 1.1em; /* Размер зависит от размера шрифта h1 */
+    height: 1.1em;
+    background-color: var(--base-green);
+    border-radius: 0.25em;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    margin-right: 0.25em; /* Отступ справа от иконки */
+}
+.inline-logo-svg {
+    width: 60%;
+    height: 60%;
+    color: white;
+}
+/* --- КОНЕЦ НОВЫХ СТИЛЕЙ --- */
 
 
 /* --- Демо-мокап и новые визуалы --- */
