@@ -57,3 +57,15 @@ class AnalysisResult(Base):
     completed_at = Column(DateTime, nullable=True)
 
     field = relationship("Field", back_populates="analysis_results")
+
+# --- НОВЫЙ БЛОК: МОДЕЛЬ ДЛЯ АГРОХИМИКАТОВ ---
+class AgriculturalProduct(Base):
+    __tablename__ = "agricultural_products"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(255), nullable=False)
+    solves_problem = Column(String(100), index=True, nullable=False)
+    avg_cost_per_hectare = Column(Float, nullable=False)
+    application_method = Column(Text, nullable=True)
+    description = Column(Text, nullable=True)
+# --- КОНЕЦ НОВОГО БЛОКА ---

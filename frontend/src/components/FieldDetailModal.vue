@@ -370,14 +370,49 @@ watch(websocketService.lastMessage, (newMessage) => {
                       <h4 class="font-semibold text-primary mb-1">Выводы:</h4>
                       <p class="text-muted-foreground">{{ detailedAnalysisResult.interpretation.summary }}</p>
                     </div>
+
+                    <!-- ================= НОВЫЙ БЛОК РЕКОМЕНДАЦИЙ ================= -->
                     <div>
                       <h4 class="font-semibold text-primary mb-2">Рекомендации:</h4>
-                      <ul class="list-disc list-inside space-y-1 text-muted-foreground">
-                        <li v-for="(rec, index) in detailedAnalysisResult.interpretation.recommendations" :key="index">
-                          {{ rec }}
-                        </li>
-                      </ul>
+                      <div class="space-y-4">
+                        <div 
+                          v-for="(rec, index) in detailedAnalysisResult.interpretation.detailed_recommendations" 
+                          :key="index"
+                          class="p-4 border rounded-lg bg-secondary/30"
+                        >
+                          <div class="flex justify-between items-start gap-4">
+                            <h5 class="text-lg font-semibold text-primary">{{ rec.product_name }}</h5>
+                            <div class="text-right flex-shrink-0">
+                               <p class="text-sm text-muted-foreground">Примерная смета</p>
+                               <p class="text-xl font-bold text-green-600">
+                                {{ new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' }).format(rec.estimated_cost) }}
+                               </p>
+                            </div>
+                          </div>
+
+                          <div class="mt-3 space-y-3 text-sm">
+                            <div>
+                              <p class="font-medium text-primary">Технология применения:</p>
+                              <p class="text-muted-foreground">{{ rec.application_method }}</p>
+                            </div>
+                             <div>
+                              <p class="font-medium text-primary">Обоснование ИИ:</p>
+                              <p class="text-muted-foreground">{{ rec.rationale }}</p>
+                            </div>
+                          </div>
+                        </div>
+
+                         <div v-if="!detailedAnalysisResult.interpretation.detailed_recommendations || detailedAnalysisResult.interpretation.detailed_recommendations.length === 0" class="text-muted-foreground">
+                            Конкретных агрохимических решений не предложено.
+                          </div>
+
+                        <p class="text-xs text-muted-foreground pt-2">
+                          * Представленные решения и расчеты являются примерными и основаны на анализе рыночных данных. Рекомендуется консультация со специалистом.
+                        </p>
+                      </div>
                     </div>
+                    <!-- ================= КОНЕЦ НОВОГО БЛОКА ================= -->
+
                   </div>
                 </div>
                 <Button @click="startDetailedAnalysis" variant="outline">Провести анализ заново</Button>
