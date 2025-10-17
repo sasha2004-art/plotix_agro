@@ -6,7 +6,7 @@ const slidesNodeList = ref(null);
 const slidesArray = ref([]);
 const currentSlide = ref(0);
 
-// --- ИЗМЕНЕННАЯ ЛОГИКА АНИМАЦИЙ ---
+// --- ЛОГИКА АНИМАЦИЙ (ИЗ ВАШЕГО КОДА) ---
 const showSlide = (index) => {
   slidesArray.value.forEach((slide, i) => {
     if (i === index) {
@@ -48,30 +48,40 @@ const handleClick = (e) => {
 };
 
 onMounted(() => {
+  // Инициализируем слайды, но делаем активным первый только после небольшой задержки,
+  // чтобы Vue успел смонтировать DOM и анимации сработали корректно при первой загрузке.
   slidesArray.value = Array.from(slidesNodeList.value.children).filter(child => child.classList.contains('slide'));
-  showSlide(currentSlide.value);
+  setTimeout(() => {
+      showSlide(currentSlide.value);
+  }, 50);
   
   document.addEventListener('keydown', handleKeydown);
   
   // --- ЛОГИКА WEBSOCKET ---
-  websocketService.connect();
+  // Убедитесь, что сервис настроен корректно в вашем проекте
+  if (websocketService && websocketService.connect) {
+      websocketService.connect();
+  }
 });
 
 onUnmounted(() => {
   document.removeEventListener('keydown', handleKeydown);
-  websocketService.disconnect();
+  if (websocketService && websocketService.disconnect) {
+      websocketService.disconnect();
+  }
 });
 
 // --- СЛУШАЕМ СООБЩЕНИЯ ОТ ПУЛЬТА ---
-watch(websocketService.lastMessage, (newMessage) => {
+watch(() => websocketService.lastMessage, (newMessage) => {
   if (!newMessage) return;
   
-  if (newMessage.action === 'presentation_next') {
+  // Используем опциональную цепочку на случай, если структура сообщения отличается
+  if (newMessage?.action === 'presentation_next') {
     nextSlide();
-  } else if (newMessage.action === 'presentation_prev') {
+  } else if (newMessage?.action === 'presentation_prev') {
     prevSlide();
   }
-});
+}, { deep: true });
 </script>
 
 <template>
@@ -221,7 +231,7 @@ watch(websocketService.lastMessage, (newMessage) => {
                 </div>
             </section>
 
-            <!-- Слайд 13: Значение 1 -->
+            <!-- Слайд 13: Значение 1 (С ВИЗУАЛОМ) -->
             <section class="slide">
                  <div class="slide-content">
                     <h1 class="fade-in-up">Это не о данных. <br>Это об <span class="green-text">уверенности.</span></h1>
@@ -272,10 +282,10 @@ watch(websocketService.lastMessage, (newMessage) => {
                         <div class="tech-column">
                             <h3>AI & Data</h3>
                             <ul>
-                                <li>LLaMA 3.1</li>
+                                <li>LLaMA 3.1 (Groq)</li>
                                 <li>PySTAC & Rasterio</li>
                                 <li>Sentinel-2 Imagery</li>
-                                <li>Scikit-Image</li>
+                                <li>NumPy / SciPy</li>
                             </ul>
                         </div>
                     </div>
@@ -299,9 +309,6 @@ watch(websocketService.lastMessage, (newMessage) => {
 </template>
 
 <style scoped>
-/* Убрал @import, так как локально подключить Myriad невозможно. 
-   Шрифт будет работать, если он есть в системе пользователя. */
-
 :root {
     --base-green: #34d399; /* emerald-400 */
     --dark-green: #059669; /* emerald-600 */
@@ -309,35 +316,21 @@ watch(websocketService.lastMessage, (newMessage) => {
     --text-primary: #1f2937; /* gray-800 */
     --text-secondary: #4b5563; /* gray-600 */
     --background: #ffffff;
-    /* ИЗМЕНЕНИЕ: Новый font stack, который ставит Myriad в приоритет. */
+    /* ИЗМЕНЕНИЕ: Шрифт Myriad (Apple system stack) */
     --font-family: 'Myriad Set Pro', 'Myriad Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
-/* Принудительно устанавливаем фон для контейнера, т.к. `body` вне зоны `scoped` */
+/* Принудительно устанавливаем фон для контейнера */
 .presentation-container {
     background-color: var(--background);
-}
-
-html, body {
-    margin: 0;
-    padding: 0;
-    height: 100%;
-    width: 100%;
-    overflow: hidden;
-    background-color: var(--background);
-    font-family: var(--font-family);
-    color: var(--text-primary);
-}
-
-.presentation-container {
-    position: relative;
-    width: 100vw;
-    height: 100vh;
-    /* Убедимся что компонент занимает весь экран */
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 100;
+    width: 100vw;
+    height: 100vh;
+    z-index: 9999; /* Поверх всего приложения */
+    font-family: var(--font-family);
+    color: var(--text-primary);
 }
 
 .slide {
@@ -359,13 +352,12 @@ html, body {
     background-color: var(--background);
 }
 
-/* НОВЫЙ СТИЛЬ: Для слайдов с фоновым изображением */
+/* СТИЛЬ ДЛЯ СЛАЙДОВ С ФОНОМ */
 .slide.full-bleed {
-    color: white; /* Делаем текст белым по умолчанию */
+    color: white;
     background-size: cover;
     background-position: center center;
 }
-/* НОВЫЙ СТИЛЬ: Псевдо-элемент для затемняющего оверлея */
 .slide.full-bleed::before {
     content: '';
     position: absolute;
@@ -373,12 +365,10 @@ html, body {
     background-color: rgba(0, 0, 0, 0.4);
     z-index: 1;
 }
-/* НОВЫЙ СТИЛЬ: Контент должен быть над оверлеем */
 .slide.full-bleed .slide-content {
     position: relative;
     z-index: 2;
 }
-/* НОВЫЙ СТИЛЬ: Тень для текста для лучшей читаемости */
 .slide.full-bleed h1, .slide.full-bleed h2, .slide.full-bleed h3 {
     color: white;
     text-shadow: 0 2px 10px rgba(0,0,0,0.5);
@@ -387,35 +377,47 @@ html, body {
 .slide.active {
     opacity: 1;
     visibility: visible;
-    z-index: 2; /* Увеличим z-index чтобы был выше стрелок */
+    z-index: 2;
 }
 
 .slide-content {
     max-width: 900px;
+    width: 100%;
 }
 
-/* --- Стили слайдов --- */
+/* --- Типографика --- */
 
 .slide h1 {
     font-size: clamp(2.5rem, 6vw, 4.5rem);
     font-weight: 600;
     margin: 0;
-    line-height: 1.2;
-    color: var(--text-primary);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: inherit;
 }
 
 .slide h2 {
     font-size: clamp(2rem, 5vw, 3.5rem);
     font-weight: 500;
     margin: 0;
-    color: var(--text-secondary);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: inherit;
+}
+
+/* Делаем текст на обычных слайдах серым, если не переопределено */
+.slide:not(.full-bleed):not([style*="background-color"]) h2 {
+     color: var(--text-secondary);
 }
 
 .slide h3 {
     font-size: clamp(1.5rem, 3vw, 2.5rem);
     font-weight: 400;
     margin: 20px 0 0 0;
-    color: var(--text-secondary);
+    color: inherit;
+}
+.slide:not(.full-bleed) h3 {
+     color: var(--text-secondary);
 }
 
 .slide p {
@@ -426,7 +428,7 @@ html, body {
 }
 
 .green-text {
-    color: var(--dark-green);
+    color: var(--base-green); /* Используем более яркий зеленый на темном/белом фоне */
 }
 
 .logo {
@@ -435,8 +437,9 @@ html, body {
     gap: 15px;
     font-weight: 600;
     font-size: clamp(2rem, 4vw, 3rem);
-    color: var(--text-primary);
+    color: inherit;
     justify-content: center;
+    letter-spacing: -0.02em;
 }
 
 .logo-icon {
@@ -455,34 +458,37 @@ html, body {
     color: white;
 }
 
+/* СТИЛЬ ДЛЯ ВСТАВЛЕННЫХ ИЗОБРАЖЕНИЙ */
 .slide-image {
     max-width: 80%;
-    max-height: 60vh; /* Уменьшил чтобы текст не прилипал к краям */
+    max-height: 55vh;
     border-radius: 20px;
     margin-top: 40px;
-    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.15);
 }
 
-/* Стили для демо-мокапа */
+/* --- Демо-мокап --- */
 .demo-mockup {
     width: 100%;
     max-width: 800px;
+    margin: 40px auto 0;
     aspect-ratio: 16/9;
-    background-color: #f9fafb; /* gray-50 */
+    background-color: #f9fafb;
     border-radius: 20px;
     box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15);
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid #e5e7eb; /* gray-200 */
+    border: 1px solid #e5e7eb;
     padding: 20px;
     box-sizing: border-box;
-    transition: all 0.5s ease-in-out;
 }
 
 .demo-mockup p {
     font-size: 1.5rem;
-    color: var(--text-secondary);
+    font-weight: 500;
+    color: var(--text-primary);
+    margin: 0;
 }
 
 .demo-result {
@@ -491,80 +497,108 @@ html, body {
     width: 100%;
     align-items: center;
     text-align: left;
-    gap: 20px;
+    gap: 30px;
 }
 
 .demo-map {
-    width: 50%;
+    width: 45%;
     aspect-ratio: 1/1;
-    background-color: #e5e7eb; /* gray-200 */
+    background-color: #e5e7eb;
     border-radius: 15px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 500;
-    color: var(--text-secondary);
-    font-size: 1rem;
-    position: relative;
     overflow: hidden;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
 }
 .demo-map img {
    width: 100%;
    height: 100%;
    object-fit: cover;
-   filter: saturate(1.2);
 }
 
 .demo-info {
-    width: 45%;
+    width: 50%;
 }
 
 .demo-info .badge {
     display: inline-block;
-    padding: 8px 16px;
+    padding: 6px 14px;
     border-radius: 99px;
-    font-weight: 500;
-    color: white;
-    background-color: var(--base-green);
-    margin-bottom: 15px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #92400e; /* yellow-800 */
+    background-color: #fcd34d; /* yellow-300 */
+    margin-bottom: 20px;
 }
 
 .demo-info h4 {
-    font-size: 1.2rem;
+    font-size: 1.1rem;
     font-weight: 600;
-    margin: 0 0 10px 0;
+    margin: 0 0 8px 0;
     color: var(--text-primary);
 }
 
 .demo-info p, .demo-info ul {
-    font-size: 0.9rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
     color: var(--text-secondary);
-    margin: 0;
+    margin: 0 0 15px 0;
 }
 .demo-info ul {
   list-style-position: inside;
   padding-left: 0;
 }
+.demo-info li {
+    margin-bottom: 4px;
+}
 
-/* --- ИЗМЕНЕНИЕ В ЛОГИКЕ АНИМАЦИИ --- */
+/* --- Технический слайд --- */
+.tech-slide h2 {
+    margin-bottom: 50px;
+    color: var(--text-primary) !important;
+}
+.tech-stack {
+    display: flex;
+    justify-content: center;
+    gap: 60px;
+    width: 100%;
+    text-align: left;
+}
+.tech-column h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--text-primary) !important;
+    border-bottom: 2px solid var(--base-green);
+    padding-bottom: 10px;
+    margin: 0 0 15px 0;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+.tech-column ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.tech-column li {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    font-weight: 400;
+}
+
+/* --- Анимации (ИЗ ВАШЕГО КОДА) --- */
 .fade-in-up {
     opacity: 0;
     transform: translateY(30px);
-    /* Анимация теперь запускается только при добавлении класса is-animating */
-}
-.fade-in-up.is-animating {
-    animation: fadeInUp 1s ease-out forwards;
 }
 
-.fade-in-up.delay-1 { animation-delay: 0.3s; }
-.fade-in-up.delay-2 { animation-delay: 0.6s; }
-.fade-in-up.delay-3 { animation-delay: 0.9s; }
+.fade-in-up.is-animating {
+    animation: fadeInUp 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+.fade-in-up.delay-1 { animation-delay: 0.2s; }
+.fade-in-up.delay-2 { animation-delay: 0.4s; }
+.fade-in-up.delay-3 { animation-delay: 0.6s; }
 
 @keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(30px);
-    }
     to {
         opacity: 1;
         transform: translateY(0);
@@ -576,21 +610,36 @@ html, body {
     position: fixed;
     top: 50%;
     transform: translateY(-50%);
-    width: 50px;
-    height: 50px;
+    width: 60px;
+    height: 60px;
     z-index: 10;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    opacity: 0.2;
-    transition: opacity 0.3s;
+    opacity: 0; /* Скрыты по умолчанию для чистоты */
+    transition: opacity 0.3s, background-color 0.3s;
     color: var(--text-primary);
+    border-radius: 50%;
+}
+.presentation-container:hover .nav-arrow {
+    opacity: 0.3;
 }
 .nav-arrow:hover {
-  opacity: 0.6;
+  opacity: 0.8 !important;
+  background-color: rgba(0,0,0,0.05);
 }
 
 #nav-prev { left: 20px; }
 #nav-next { right: 20px; }
+
+/* Адаптив для мобильных */
+@media (max-width: 768px) {
+    .demo-result { flex-direction: column; }
+    .demo-map, .demo-info { width: 100%; }
+    .demo-map { margin-bottom: 20px; }
+    .tech-stack { flex-direction: column; gap: 30px; align-items: center; }
+    .tech-column { width: 100%; text-align: center; }
+    .tech-column h3 { border-bottom: none; text-decoration: underline; text-decoration-color: var(--base-green);}
+}
 </style>
