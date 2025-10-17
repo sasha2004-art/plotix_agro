@@ -112,16 +112,16 @@ watch(websocketService.lastMessage, (newMessage) => {
                 </div>
             </section>
 
-            <!-- Слайд 3: Проблема 2 -->
-            <section class="slide">
+            <!-- Слайд 3: Проблема 2 (С ВИЗУАЛОМ) -->
+            <section class="slide full-bleed" style="background-image: url('https://i.imgur.com/8zL4XfE.jpeg');">
                 <div class="slide-content">
                     <h1 class="fade-in-up">Почему?</h1>
                     <h3 class="fade-in-up delay-1">Скрытые болезни. Недостаток влаги. Неэффективные удобрения.</h3>
                 </div>
             </section>
             
-            <!-- Слайд 4: Проблема 3 -->
-            <section class="slide">
+            <!-- Слайд 4: Проблема 3 (С ВИЗУАЛОМ) -->
+            <section class="slide full-bleed" style="background-image: url('https://i.imgur.com/a4yPmh7.jpeg');">
                 <div class="slide-content">
                     <h2 class="fade-in-up">Проблема невидима для человеческого глаза.</h2>
                     <h1 class="fade-in-up delay-1">До тех пор, пока не станет слишком поздно.</h1>
@@ -148,11 +148,12 @@ watch(websocketService.lastMessage, (newMessage) => {
                 </div>
             </section>
 
-            <!-- Слайд 7: Прорыв 3 -->
+            <!-- Слайд 7: Прорыв 3 (С ВИЗУАЛОМ) -->
             <section class="slide">
                 <div class="slide-content">
                     <h2 class="fade-in-up">Спутниковые данные + Искусственный интеллект</h2>
                     <h1 class="fade-in-up delay-1 green-text">= Полное понимание вашего поля.</h1>
+                    <img src="https://i.imgur.com/uNf8N3U.jpeg" alt="Спутник над Землей" class="slide-image fade-in-up delay-2">
                 </div>
             </section>
 
@@ -237,15 +238,51 @@ watch(websocketService.lastMessage, (newMessage) => {
                 </div>
             </section>
 
-            <!-- Слайд 15: Будущее -->
+            <!-- Слайд 15: Будущее (С ВИЗУАЛОМ) -->
             <section class="slide">
                 <div class="slide-content">
                     <h2 class="fade-in-up">Это только начало.</h2>
                     <h1 class="fade-in-up delay-1">Мы строим будущее, где ни один колос не будет потерян.</h1>
+                    <img src="https://i.imgur.com/J3a5m5T.jpeg" alt="Комбайн на закате" class="slide-image fade-in-up delay-2">
                 </div>
             </section>
             
-            <!-- Слайд 16: Финал -->
+            <!-- НОВЫЙ СЛАЙД 16: Техническая информация -->
+            <section class="slide">
+                <div class="slide-content tech-slide">
+                    <h2 class="fade-in-up">Технологический стек</h2>
+                    <div class="tech-stack fade-in-up delay-1">
+                        <div class="tech-column">
+                            <h3>Backend</h3>
+                            <ul>
+                                <li>FastAPI (Python)</li>
+                                <li>PostgreSQL</li>
+                                <li>Celery & Redis</li>
+                                <li>Docker</li>
+                            </ul>
+                        </div>
+                        <div class="tech-column">
+                            <h3>Frontend</h3>
+                            <ul>
+                                <li>Vue.js 3</li>
+                                <li>Mapbox GL JS</li>
+                                <li>Tailwind CSS</li>
+                            </ul>
+                        </div>
+                        <div class="tech-column">
+                            <h3>AI & Data</h3>
+                            <ul>
+                                <li>LLaMA 3.1</li>
+                                <li>PySTAC & Rasterio</li>
+                                <li>Sentinel-2 Imagery</li>
+                                <li>Scikit-Image</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Слайд 17: Финал -->
             <section class="slide">
                 <div class="slide-content">
                      <div class="logo fade-in-up">
@@ -262,7 +299,8 @@ watch(websocketService.lastMessage, (newMessage) => {
 </template>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+/* Убрал @import, так как локально подключить Myriad невозможно. 
+   Шрифт будет работать, если он есть в системе пользователя. */
 
 :root {
     --base-green: #34d399; /* emerald-400 */
@@ -271,7 +309,8 @@ watch(websocketService.lastMessage, (newMessage) => {
     --text-primary: #1f2937; /* gray-800 */
     --text-secondary: #4b5563; /* gray-600 */
     --background: #ffffff;
-    --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+    /* ИЗМЕНЕНИЕ: Новый font stack, который ставит Myriad в приоритет. */
+    --font-family: 'Myriad Set Pro', 'Myriad Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 /* Принудительно устанавливаем фон для контейнера, т.к. `body` вне зоны `scoped` */
@@ -320,10 +359,35 @@ html, body {
     background-color: var(--background);
 }
 
+/* НОВЫЙ СТИЛЬ: Для слайдов с фоновым изображением */
+.slide.full-bleed {
+    color: white; /* Делаем текст белым по умолчанию */
+    background-size: cover;
+    background-position: center center;
+}
+/* НОВЫЙ СТИЛЬ: Псевдо-элемент для затемняющего оверлея */
+.slide.full-bleed::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: rgba(0, 0, 0, 0.4);
+    z-index: 1;
+}
+/* НОВЫЙ СТИЛЬ: Контент должен быть над оверлеем */
+.slide.full-bleed .slide-content {
+    position: relative;
+    z-index: 2;
+}
+/* НОВЫЙ СТИЛЬ: Тень для текста для лучшей читаемости */
+.slide.full-bleed h1, .slide.full-bleed h2, .slide.full-bleed h3 {
+    color: white;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+}
+
 .slide.active {
     opacity: 1;
     visibility: visible;
-    z-index: 1;
+    z-index: 2; /* Увеличим z-index чтобы был выше стрелок */
 }
 
 .slide-content {
@@ -393,7 +457,7 @@ html, body {
 
 .slide-image {
     max-width: 80%;
-    max-height: 70vh;
+    max-height: 60vh; /* Уменьшил чтобы текст не прилипал к краям */
     border-radius: 20px;
     margin-top: 40px;
     box-shadow: 0 20px 40px rgba(0,0,0,0.1);
