@@ -130,3 +130,16 @@ def get_analyses_by_field_id(db: Session, field_id: int) -> list[models.Analysis
         .order_by(models.AnalysisResult.created_at.desc())
         .all()
     )
+
+# --- НОВЫЙ БЛОК: CRUD для AgriculturalProduct ---
+def get_product_count(db: Session) -> int:
+    """Возвращает количество записей в таблице продуктов."""
+    return db.query(models.AgriculturalProduct).count()
+
+def get_products_by_problem_type(db: Session, problem_type: str) -> list[models.AgriculturalProduct]:
+    """
+    Извлекает список агрохимикатов, которые решают указанный тип проблемы.
+    """
+    return db.query(models.AgriculturalProduct).filter(models.AgriculturalProduct.solves_problem == problem_type).all()
+
+# --- КОНЕЦ НОВОГО БЛОКА ---
