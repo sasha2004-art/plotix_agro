@@ -100,7 +100,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 <div class="slide-content">
                     <div class="logo fade-in-up">
                         <div class="logo-icon">
-                            <!-- ИЗМЕНЕНИЕ ЗДЕСЬ: Добавлен класс text-green-600 -->
                             <svg xmlns="http://www.w3.org/2000/svg" class="logo-svg text-green-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
                         </div>
                         <span>Plotix Agro</span>
@@ -151,7 +150,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 <div class="slide-content">
                     <div class="logo fade-in-up">
                         <div class="logo-icon">
-                            <!-- ИЗМЕНЕНИЕ ЗДЕСЬ: Добавлен класс text-green-600 -->
                             <svg xmlns="http://www.w3.org/2000/svg" class="logo-svg text-green-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
                         </div>
                         <span>Plotix Agro</span>
@@ -190,8 +188,11 @@ watch(() => websocketService.lastMessage, (newMessage) => {
             <section class="slide">
                  <div class="slide-content">
                     <h2 class="fade-in-up">Шаг 2: Нажмите одну кнопку.</h2>
-                     <div class="demo-mockup fade-in-up delay-1" style="align-items: flex-start; padding-top: 4rem; justify-content: center;">
-                         <button class="demo-button">Запустить детальный анализ</button>
+                     <!-- ИЗМЕНЕНИЕ ЗДЕСЬ: Убран padding у контейнера и изменены классы/стили кнопки -->
+                     <div class="demo-mockup fade-in-up delay-1" style="padding: 0;">
+                         <button class="demo-button w-full h-full text-4xl" style="border-radius: 1rem;">
+                            Запустить детальный анализ
+                         </button>
                     </div>
                  </div>
             </section>
@@ -230,7 +231,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                     <h1 class="fade-in-up delay-1">
                         <span class="inline-logo-container">
                             <span class="inline-logo-icon">
-                                <!-- ИЗМЕНЕНИЕ ЗДЕСЬ: Добавлен класс text-green-600 -->
                                 <svg xmlns="http://www.w3.org/2000/svg" class="inline-logo-svg text-green-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
                             </span>
                             Plotix Agro
@@ -305,7 +305,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 <div class="slide-content">
                      <div class="logo fade-in-up">
                         <div class="logo-icon">
-                            <!-- ИЗМЕНЕНИЕ ЗДЕСЬ: Добавлен класс text-green-600 -->
                             <svg xmlns="http://www.w3.org/2000/svg" class="logo-svg text-green-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
                         </div>
                         <span>Plotix Agro</span>
@@ -427,7 +426,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 .logo-icon {
     width: clamp(35px, 5vw, 60px);
     height: clamp(35px, 5vw, 60px);
-    /* ИЗМЕНЕНИЕ: Убираем цвет рамки отсюда, так как он будет на SVG */
     border: 3px solid transparent;
     border-radius: 12px;
     display: flex;
@@ -439,7 +437,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 .logo-svg {
     width: 100%;
     height: 100%;
-    /* ИЗМЕНЕНИЕ: Убираем цвет отсюда, теперь он управляется классом Tailwind */
 }
 
 /* --- СТИЛИ ДЛЯ ВСТРОЕННОГО ЛОГОТИПА --- */
@@ -451,7 +448,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 .inline-logo-icon {
     width: 1.1em;
     height: 1.1em;
-    /* ИЗМЕНЕНИЕ: Убираем цвет рамки */
     border: 0.1em solid transparent;
     border-radius: 0.25em;
     display: flex;
@@ -463,7 +459,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 .inline-logo-svg {
     width: 100%;
     height: 100%;
-     /* ИЗМЕНЕНИЕ: Убираем цвет отсюда */
 }
 
 /* --- Демо-мокап и визуалы --- */
@@ -501,10 +496,14 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     border: none;
     cursor: default;
     box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    transition: transform 0.2s;
+    transition: background-color 0.2s, transform 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 .demo-button:hover {
     transform: translateY(-2px);
+    background-color: #374151;
 }
 
 .demo-results-mockup {
