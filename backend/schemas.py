@@ -46,10 +46,8 @@ class FieldOut(BaseModel):
     area_hectares: float
     last_health_status: Optional[str] = None
     last_analysis_at: Optional[datetime] = None
-    monitoring_enabled: bool # <-- ДОБАВЛЕНО ПОЛЕ
 
-    @field_validator('geometry', mode='before')
-    @classmethod
+    @validator('geometry', pre=True)
     def parse_geometry(cls, v):
         if isinstance(v, str):
             return json.loads(v)
@@ -62,10 +60,6 @@ class FieldUpdate(BaseModel):
     name: Optional[str] = None
     crop: Optional[str] = None
     
-class FieldMonitoringUpdate(BaseModel):
-    monitoring_enabled: bool
-# --- КОНЕЦ ДОБАВЛЕННОГО БЛОКА ---
-
 class AnalysisRequestResponse(BaseModel):
     message: str
     task_id: UUID

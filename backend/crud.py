@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy.orm import Session 
+from sqlalchemy.orm import Session, joinedload 
 import models
 import schemas
 
@@ -21,12 +21,6 @@ def get_field_by_id(db: Session, field_id: int):
 
 def get_fields_by_owner(db: Session, owner_id: int):
     return db.query(models.Field).filter(models.Field.owner_id == owner_id).all()
-
-# --- ДОБАВЛЕНА НОВАЯ ФУНКЦИЯ ---
-def get_monitored_fields(db: Session) -> list[models.Field]:
-    """Возвращает список всех полей с включенным мониторингом."""
-    return db.query(models.Field).filter(models.Field.monitoring_enabled == True).all()
-# --- КОНЕЦ ДОБАВЛЕННОГО БЛОКА ---
 
 def create_field(db: Session, owner_id: int, name: str, crop: str | None, geometry: str, area_hectares: float):
     db_field = models.Field(
@@ -112,7 +106,7 @@ def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, res
         # Шаг 2: Если анализ ДЕТАЛЬНЫЙ и УСПЕШНЫЙ, обновляем статус и дату на самом поле
         if (
             status == "SUCCESS" 
-            and db_analysis.analysis_type in ["DETAILED", "MONITORING"] # <-- ИЗМЕНЕНИЕ
+            and db_analysis.analysis_type == "DETAILED" 
             and result_data 
             and 'health_status' in result_data
         ):
@@ -127,14 +121,6 @@ def update_analysis_status(db: Session, analysis_id: uuid.UUID, status: str, res
         db.refresh(db_analysis) 
 
     return db_analysis
-
-def delete_analysis_result(db: Session, analysis_id: uuid.UUID):
-    """Удаляет запись анализа по ID."""
-    db_analysis = get_analysis_by_id(db, analysis_id)
-    if db_analysis:
-        db.delete(db_analysis)
-        db.commit()
-# --- КОНЕЦ ДОБАВЛЕННОГО БЛОКА ---
 
 def get_analyses_by_field_id(db: Session, field_id: int) -> list[models.AnalysisResult]:
     """Возвращает историю анализов для конкретного поля, от новых к старым."""
