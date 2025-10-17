@@ -174,34 +174,31 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 </div>
             </section>
 
-            <!-- Слайд 9: Демонстрация 2 (ШАГ 1 - ОБНОВЛЕН) -->
+            <!-- Слайд 9: Демонстрация 2 (ШАГ 1) -->
             <section class="slide">
                  <div class="slide-content">
                     <h2 class="fade-in-up">Шаг 1: Просто очертите ваше поле.</h2>
                     <div class="demo-mockup fade-in-up delay-1">
-                         <!-- Картинку demo_step1_draw.png нужно положить в frontend/public/static/ -->
                          <img src="/static/demo_step1_draw.png" alt="Очерчивание поля на карте" class="mockup-image">
                     </div>
                  </div>
             </section>
             
-            <!-- Слайд 10: Демонстрация 3 (ШАГ 2 - ИЗМЕНЕН) -->
+            <!-- Слайд 10: Демонстрация 3 (ШАГ 2) -->
             <section class="slide">
                  <div class="slide-content">
                     <h2 class="fade-in-up">Шаг 2: Нажмите одну кнопку.</h2>
                      <div class="demo-mockup fade-in-up delay-1" style="align-items: flex-start; padding-top: 4rem; justify-content: center;">
-                         <!-- Это стилизованный HTML-элемент, имитирующий кнопку из интерфейса -->
                          <button class="demo-button">Запустить детальный анализ</button>
                     </div>
                  </div>
             </section>
             
-            <!-- Слайд 11: Демонстрация 4 (ШАГ 3 - ИЗМЕНЕН) -->
+            <!-- Слайд 11: Демонстрация 4 (ШАГ 3) -->
             <section class="slide">
                  <div class="slide-content">
                     <h2 class="fade-in-up">Шаг 3: Получите ясные рекомендации. Мгновенно.</h2>
                     <div class="demo-mockup fade-in-up delay-1 demo-results-mockup">
-                        <!-- Это HTML-блок, имитирующий карточку с результатами анализа -->
                         <div class="results-header">
                             <div class="results-title">Сводка Анализа</div>
                             <div class="results-status-badge">Требует внимания</div>
@@ -323,7 +320,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     --text-primary: #1f2937; /* gray-800 */
     --text-secondary: #4b5563; /* gray-600 */
     --background: #ffffff;
-    /* ОБНОВЛЕННЫЙ ШРИФТ */
     --font-family: 'Myriad Set Pro', 'Myriad Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -440,14 +436,14 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     color: white;
 }
 
-/* --- НОВЫЕ СТИЛИ ДЛЯ ВСТРОЕННОГО ЛОГОТИПА --- */
+/* --- СТИЛИ ДЛЯ ВСТРОЕННОГО ЛОГОТИПА --- */
 .inline-logo-container {
     display: inline-flex;
     align-items: center;
-    vertical-align: middle; /* Выравнивание контейнера с текстом */
+    vertical-align: middle;
 }
 .inline-logo-icon {
-    width: 1.1em; /* Размер зависит от размера шрифта h1 */
+    width: 1.1em;
     height: 1.1em;
     background-color: var(--base-green);
     border-radius: 0.25em;
@@ -455,17 +451,15 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     justify-content: center;
     align-items: center;
     flex-shrink: 0;
-    margin-right: 0.25em; /* Отступ справа от иконки */
+    margin-right: 0.25em;
 }
 .inline-logo-svg {
     width: 60%;
     height: 60%;
     color: white;
 }
-/* --- КОНЕЦ НОВЫХ СТИЛЕЙ --- */
 
-
-/* --- Демо-мокап и новые визуалы --- */
+/* --- Демо-мокап и визуалы --- */
 .demo-mockup {
     width: 100%;
     max-width: 800px;
@@ -490,15 +484,9 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     border-radius: 8px;
 }
 
-.mockup-image-small {
-    max-width: 50%;
-    height: auto;
-}
-
-/* --- Стили для демо-элементов на слайдах 10 и 11 --- */
 .demo-button {
-    background-color: #1f2937; /* gray-800, имитация primary */
-    color: #f9fafb; /* gray-50, имитация primary-foreground */
+    background-color: #1f2937;
+    color: #f9fafb;
     padding: 0.75rem 1.5rem;
     font-size: 1.125rem;
     font-weight: 500;
@@ -532,7 +520,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     color: var(--text-primary);
 }
 .results-status-badge {
-    background-color: #f59e0b; /* yellow-500 */
+    background-color: #f59e0b;
     color: white;
     padding: 0.5rem 1rem;
     border-radius: 9999px;
