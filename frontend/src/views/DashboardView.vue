@@ -82,9 +82,11 @@
       v-if="selectedFieldForModal"
       v-model:open="isModalOpen"
       :field="selectedFieldForModal"
+      :initial-task-id="runningAnalyses[selectedFieldForModal.id] || null"
       @analysis-complete="fetchFields"
       @field-updated="handleFieldUpdated"
       @field-deleted="handleFieldDeleted"
+      @analysis-started="handleAnalysisStarted"
     />
   </div>
 </template>
@@ -117,7 +119,12 @@ const newFieldName = ref("");
 const newFieldCrop = ref("");
 const isCreationMode = ref(false);
 const isModalOpen = ref(false);
-const selectedFieldForModal = ref(null);
+const selectedFieldId = ref(null);
+const runningAnalyses = ref({}); 
+
+const selectedFieldForModal = computed(() => {
+  return fields.value.find((field) => field.id === selectedFieldId.value) || null;
+});
 
 const filteredCropOptions = computed(() => {
   const query = newFieldCrop.value.trim().toLowerCase();
@@ -129,7 +136,7 @@ const filteredCropOptions = computed(() => {
 
 // --- Функции ---
 const openFieldModal = (field) => {
-  selectedFieldForModal.value = field;
+  selectedFieldId.value = field.id;
   isModalOpen.value = true;
 };
 
@@ -150,9 +157,9 @@ const fetchFields = async () => {
     if (activeFieldId) {
       const updatedField = response.data.find((field) => field.id === activeFieldId) || null;
       if (updatedField) {
-        selectedFieldForModal.value = updatedField;
+        selectedFieldId.value = updatedField.id;
       } else {
-        selectedFieldForModal.value = null;
+        selectedFieldId.value = null;
         isModalOpen.value = false;
       }
     }
@@ -205,9 +212,13 @@ const handleFieldUpdated = async () => {
 };
 
 const handleFieldDeleted = async () => {
-  selectedFieldForModal.value = null;
+  selectedFieldId.value = null;
   isModalOpen.value = false;
   await fetchFields();
+};
+
+const handleAnalysisStarted = ({ fieldId, taskId }) => {
+  runningAnalyses.value[fieldId] = taskId;
 };
 
 // --- Хуки жизненного цикла и WebSocket ---
@@ -223,29 +234,17 @@ onUnmounted(() => {
 watch(websocketService.lastMessage, (newMessage) => {
   if (!newMessage) return;
   
-  const { event } = newMessage;
+  const { event, field_id } = newMessage;
   
   if (event === "detailed_analysis_complete" || event === "fast_analysis_complete") {
      fetchFields();
+     if (field_id && runningAnalyses.value[field_id]) {
+       delete runningAnalyses.value[field_id];
+     }
   }
 });
 </script>
 
-<style>
-/* Стили скроллбара */
-.overflow-y-auto {
-  scrollbar-width: thin;
-  scrollbar-color: hsl(var(--muted)) hsl(var(--background));
-}
-.overflow-y-auto::-webkit-scrollbar {
-  width: 8px;
-}
-.overflow-y-auto::-webkit-scrollbar-track {
-  background: hsl(var(--background));
-}
-.overflow-y-auto::-webkit-scrollbar-thumb {
-  background-color: hsl(var(--muted));
-  border-radius: 10px;
-  border: 3px solid hsl(var(--background));
-}
+<style scoped>
+/* Стили для DashboardView */
 </style>
