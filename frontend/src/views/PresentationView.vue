@@ -1,33 +1,3 @@
-your-vue-project/
-├── public/
-│   ├── static/   <-- СОЗДАЙТЕ ЭТУ ПАПКУ
-│   │   ├── breakthrough_satellite.jpeg
-│   │   ├── demo_draw_field.jpeg
-│   │   ├── demo_ndvi_map.jpeg
-│   │   ├── future_harvester.jpeg
-│   │   ├── meaning_farmer_tablet.jpeg
-│   │   ├── problem_too_late.jpeg
-│   │   └── problem_why.jpeg
-│   └── ... (другие файлы, например, favicon.ico)
-├── src/
-│   └── ... (ваши компоненты)
-└── ... (package.json, vite.config.js, и т.д.)```
-
-Теперь скачайте эти 7 изображений и сохраните их в папку `public/static` с указанными именами:
-
-1.  **`problem_why.jpeg`**: [https://i.imgur.com/8zL4XfE.jpeg](https://i.imgur.com/8zL4XfE.jpeg)
-2.  **`problem_too_late.jpeg`**: [https://i.imgur.com/a4yPmh7.jpeg](https://i.imgur.com/a4yPmh7.jpeg)
-3.  **`breakthrough_satellite.jpeg`**: [https://i.imgur.com/uNf8N3U.jpeg](https://i.imgur.com/uNf8N3U.jpeg)
-4.  **`demo_draw_field.jpeg`**: [https://i.imgur.com/r6w5g3B.jpeg](https://i.imgur.com/r6w5g3B.jpeg)
-5.  **`demo_ndvi_map.jpeg`**: [https://i.imgur.com/1I2n89w.jpeg](https://i.imgur.com/1I2n89w.jpeg)
-6.  **`meaning_farmer_tablet.jpeg`**: [https://i.imgur.com/gK98l1J.jpeg](https://i.imgur.com/gK98l1J.jpeg)
-7.  **`future_harvester.jpeg`**: [https://i.imgur.com/J3a5m5T.jpeg](https://i.imgur.com/J3a5m5T.jpeg)
-
-### Шаг 2: Используйте обновленный код компонента
-
-Вот ваш компонент, в котором все пути к изображениям (`src` и `background-image`) заменены на локальные.
-
-```vue
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import websocketService from '@/services/websocketService';
