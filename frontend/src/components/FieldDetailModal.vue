@@ -27,9 +27,10 @@ import { cropOptions } from '@/lib/crops';
 const props = defineProps({
   field: { type: Object, required: true },
   open: { type: Boolean, required: true },
+  initialTaskId: { type: String, default: null },
 });
 
-const emit = defineEmits(['update:open', 'analysis-complete', 'field-updated', 'field-deleted']); // <-- Добавляем emit
+const emit = defineEmits(['update:open', 'analysis-complete', 'field-updated', 'field-deleted', 'analysis-started']); // <-- Добавляем emit
 
 // --- Состояния ---
 const detailedAnalysisState = ref('idle'); // 'idle', 'pending', 'success', 'error'
@@ -190,6 +191,7 @@ const startDetailedAnalysis = async () => {
   try {
     const response = await analysisService.startDetailedAnalysis(props.field.id);
     currentDetailedTaskId.value = response.data.task_id;
+    emit('analysis-started', { fieldId: props.field.id, taskId: response.data.task_id });
   } catch (error) {
     detailedAnalysisError.value = "Ошибка сети при запуске анализа.";
     detailedAnalysisState.value = 'error';
@@ -250,6 +252,10 @@ const handleDeleteField = async () => {
 watch(() => props.open, (isOpen) => {
   if (isOpen) {
     resetDetailedAnalysisState();
+    if (props.initialTaskId) {
+      detailedAnalysisState.value = 'pending';
+      currentDetailedTaskId.value = props.initialTaskId;
+    }
     fetchHistory();
     activeAccordionItem.value = 'item-detailed';
     editableName.value = props.field?.name ?? '';
