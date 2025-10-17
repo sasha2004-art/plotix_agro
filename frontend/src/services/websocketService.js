@@ -53,9 +53,19 @@ const disconnect = () => {
   }
 };
 
+// --- НОВЫЙ МЕТОД ---
+const sendMessage = (message) => {
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify(message));
+  } else {
+    console.error('WebSocket is not connected.');
+  }
+};
+
 export default {
   connect,
   disconnect,
+  sendMessage, // <-- Экспортируем новый метод
   isConnected,
   lastMessage,
 };

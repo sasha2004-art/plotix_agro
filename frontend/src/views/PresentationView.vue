@@ -1,20 +1,24 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted, watch } from 'vue';
+import websocketService from '@/services/websocketService';
 
 const slidesNodeList = ref(null);
 const slidesArray = ref([]);
 const currentSlide = ref(0);
 
+// --- ИЗМЕНЕННАЯ ЛОГИКА АНИМАЦИЙ ---
 const showSlide = (index) => {
   slidesArray.value.forEach((slide, i) => {
     if (i === index) {
       slide.classList.add('active');
-      // Перезапускаем анимации для элементов на активном слайде
       const animatedElements = slide.querySelectorAll('.fade-in-up');
       animatedElements.forEach(el => {
-        el.style.animation = 'none';
-        el.offsetHeight; /* reflow */
-        el.style.animation = null;
+        // Удаляем класс, чтобы сбросить состояние
+        el.classList.remove('is-animating');
+        // Принудительный reflow, чтобы браузер заметил удаление
+        void el.offsetWidth;
+        // Возвращаем класс, чтобы запустить анимацию заново
+        el.classList.add('is-animating');
       });
     } else {
       slide.classList.remove('active');
@@ -33,45 +37,46 @@ const prevSlide = () => {
 };
 
 const handleKeydown = (e) => {
-  if (e.key === 'ArrowRight') {
-    nextSlide();
-  } else if (e.key === 'ArrowLeft') {
-    prevSlide();
-  }
+  if (e.key === 'ArrowRight') nextSlide();
+  else if (e.key === 'ArrowLeft') prevSlide();
 };
 
 const handleClick = (e) => {
-  // Игнорируем клики по самим стрелкам, чтобы избежать двойного срабатывания
-  if (e.target.closest('.nav-arrow')) {
-    return;
-  }
-  // Переключаем слайд в зависимости от половины экрана, по которой кликнули
-  if (e.clientX > window.innerWidth / 2) {
-    nextSlide();
-  } else {
-    prevSlide();
-  }
+  if (e.target.closest('.nav-arrow')) return;
+  if (e.clientX > window.innerWidth / 2) nextSlide();
+  else prevSlide();
 };
 
 onMounted(() => {
-  // Получаем DOM-узлы после того, как компонент будет смонтирован
   slidesArray.value = Array.from(slidesNodeList.value.children).filter(child => child.classList.contains('slide'));
   showSlide(currentSlide.value);
   
-  // Добавляем слушатели событий
   document.addEventListener('keydown', handleKeydown);
+  
+  // --- ЛОГИКА WEBSOCKET ---
+  websocketService.connect();
 });
 
 onUnmounted(() => {
-  // Удаляем слушатели при уничтожении компонента
   document.removeEventListener('keydown', handleKeydown);
+  websocketService.disconnect();
+});
+
+// --- СЛУШАЕМ СООБЩЕНИЯ ОТ ПУЛЬТА ---
+watch(websocketService.lastMessage, (newMessage) => {
+  if (!newMessage) return;
+  
+  if (newMessage.action === 'presentation_next') {
+    nextSlide();
+  } else if (newMessage.action === 'presentation_prev') {
+    prevSlide();
+  }
 });
 </script>
 
 <template>
     <div class="presentation-container" @click="handleClick">
         
-        <!-- Навигация -->
         <div id="nav-prev" class="nav-arrow" @click.stop="prevSlide()">
           <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
         </div>
@@ -81,7 +86,7 @@ onUnmounted(() => {
 
         <div ref="slidesNodeList">
             <!-- Слайд 0: Титульный -->
-            <section class="slide active">
+            <section class="slide">
                 <div class="slide-content">
                     <div class="logo fade-in-up">
                         <div class="logo-icon">
@@ -541,39 +546,13 @@ html, body {
   padding-left: 0;
 }
 
-/* НОВЫЕ СТИЛИ: для технического слайда */
-.tech-slide h2 {
-    margin-bottom: 40px;
-}
-.tech-stack {
-    display: flex;
-    justify-content: space-around;
-    gap: 40px;
-    width: 100%;
-    text-align: left;
-}
-.tech-column h3 {
-    font-size: 1.5rem;
-    font-weight: 500;
-    color: var(--text-primary);
-    border-bottom: 2px solid var(--base-green);
-    padding-bottom: 10px;
-    margin-bottom: 15px;
-}
-.tech-column ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-.tech-column li {
-    font-size: 1.1rem;
-    color: var(--text-secondary);
-    margin-bottom: 10px;
-}
-
-
-/* Анимации для появления элементов */
+/* --- ИЗМЕНЕНИЕ В ЛОГИКЕ АНИМАЦИИ --- */
 .fade-in-up {
+    opacity: 0;
+    transform: translateY(30px);
+    /* Анимация теперь запускается только при добавлении класса is-animating */
+}
+.fade-in-up.is-animating {
     animation: fadeInUp 1s ease-out forwards;
 }
 
