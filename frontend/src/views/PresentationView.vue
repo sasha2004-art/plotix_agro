@@ -100,7 +100,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 <div class="slide-content">
                     <div class="logo fade-in-up">
                         <div class="logo-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.42 12.61a2.1 2.1 0 1 1 2.97 2.97L7.95 21 4 22l.99-3.95 5.43-5.44Z"/><path d="M14 4c6.42 6.5 10 14 10 14"/><path d="M13.5 8.5c4.5 4.5 8 10 8 10"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.42 12.61a2.1 2.1 0 1 1 2.97 2.97L7.95 21 4 22l.99-3.95 5.43-5.44Z"/><path d="M14 4c6.42 6.5 10 14 10 14"/><path d="M13.5 8.5c4.5 4.5 8 10 8 10"/></svg>
                         </div>
                         <span>Plotix Agro</span>
                     </div>
@@ -122,16 +122,16 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 </div>
             </section>
 
-            <!-- Слайд 3: Проблема 2 (С ВИЗУАЛОМ) -->
-            <section class="slide full-bleed" style="background-image: url('/static/problem_why.jpeg');">
+            <!-- Слайд 3: Проблема 2 -->
+            <section class="slide">
                 <div class="slide-content">
                     <h1 class="fade-in-up">Почему?</h1>
                     <h3 class="fade-in-up delay-1">Скрытые болезни. Недостаток влаги. Неэффективные удобрения.</h3>
                 </div>
             </section>
             
-            <!-- Слайд 4: Проблема 3 (С ВИЗУАЛОМ) -->
-            <section class="slide full-bleed" style="background-image: url('/static/problem_too_late.jpeg');">
+            <!-- Слайд 4: Проблема 3 -->
+            <section class="slide">
                 <div class="slide-content">
                     <h2 class="fade-in-up">Проблема невидима для человеческого глаза.</h2>
                     <h1 class="fade-in-up delay-1">До тех пор, пока не станет слишком поздно.</h1>
@@ -141,16 +141,16 @@ watch(() => websocketService.lastMessage, (newMessage) => {
             <!-- Слайд 5: Прорыв 1 -->
             <section class="slide" style="background-color: #1f2937; color: white;">
                 <div class="slide-content">
-                    <h1 class="fade-in-up">Что, если бы вы могли <br><span style="color: var(--base-green);">видеть невидимое?</span></h1>
+                    <h1 class="fade-in-up">Что, если бы вы могли <br><span class="green-text">видеть невидимое?</span></h1>
                 </div>
             </section>
 
-            <!-- Слайд 6: Прорыв 2 -->
+            <!-- Слайд 6: Прорыв 2 (С ЛОГО) -->
             <section class="slide">
                 <div class="slide-content">
                     <div class="logo fade-in-up">
                         <div class="logo-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.42 12.61a2.1 2.1 0 1 1 2.97 2.97L7.95 21 4 22l.99-3.95 5.43-5.44Z"/><path d="M14 4c6.42 6.5 10 14 10 14"/><path d="M13.5 8.5c4.5 4.5 8 10 8 10"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.42 12.61a2.1 2.1 0 1 1 2.97 2.97L7.95 21 4 22l.99-3.95 5.43-5.44Z"/><path d="M14 4c6.42 6.5 10 14 10 14"/><path d="M13.5 8.5c4.5 4.5 8 10 8 10"/></svg>
                         </div>
                         <span>Plotix Agro</span>
                     </div>
@@ -158,12 +158,11 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 </div>
             </section>
 
-            <!-- Слайд 7: Прорыв 3 (С ВИЗУАЛОМ) -->
+            <!-- Слайд 7: Прорыв 3 -->
             <section class="slide">
                 <div class="slide-content">
                     <h2 class="fade-in-up">Спутниковые данные + Искусственный интеллект</h2>
                     <h1 class="fade-in-up delay-1 green-text">= Полное понимание вашего поля.</h1>
-                    <img src="/static/breakthrough_satellite.jpeg" alt="Спутник над Землей" class="slide-image fade-in-up delay-2">
                 </div>
             </section>
 
@@ -175,49 +174,32 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 </div>
             </section>
 
-            <!-- Слайд 9: Демонстрация 2 -->
+            <!-- Слайд 9: Демонстрация 2 (ШАГ 1 - ОБНОВЛЕН) -->
             <section class="slide">
                  <div class="slide-content">
                     <h2 class="fade-in-up">Шаг 1: Просто очертите ваше поле.</h2>
                     <div class="demo-mockup fade-in-up delay-1">
-                         <div class="demo-map">
-                            <img src="/static/demo_draw_field.jpeg" alt="Карта поля">
-                         </div>
+                         <img src="/static/demo_step1_draw.png" alt="Очерчивание поля на карте" class="mockup-image">
                     </div>
                  </div>
             </section>
             
-            <!-- Слайд 10: Демонстрация 3 -->
+            <!-- Слайд 10: Демонстрация 3 (ШАГ 2 - ОБНОВЛЕН) -->
             <section class="slide">
                  <div class="slide-content">
                     <h2 class="fade-in-up">Шаг 2: Нажмите одну кнопку.</h2>
                      <div class="demo-mockup fade-in-up delay-1">
-                         <p>Запустить детальный анализ</p>
+                         <img src="/static/demo_step2_button.png" alt="Кнопка Запустить детальный анализ" class="mockup-image-small">
                     </div>
                  </div>
             </section>
             
-            <!-- Слайд 11: Демонстрация 4 -->
+            <!-- Слайд 11: Демонстрация 4 (ШАГ 3 - ОБНОВЛЕН) -->
             <section class="slide">
                  <div class="slide-content">
                     <h2 class="fade-in-up">Шаг 3: Получите ясные рекомендации. Мгновенно.</h2>
                     <div class="demo-mockup fade-in-up delay-1">
-                         <div class="demo-result">
-                             <div class="demo-map">
-                                <img src="/static/demo_ndvi_map.jpeg" alt="NDVI Карта">
-                             </div>
-                             <div class="demo-info">
-                                <div class="badge">Требует внимания</div>
-                                <h4>Выводы ИИ:</h4>
-                                <p>Обнаружены участки с пониженной вегетацией в юго-западной части поля, что может указывать на недостаток влаги или питательных веществ.</p>
-                                <br>
-                                <h4>Рекомендации:</h4>
-                                <ul>
-                                  <li>Провести точечный отбор проб почвы.</li>
-                                  <li>Скорректировать норму полива.</li>
-                                </ul>
-                             </div>
-                         </div>
+                         <img src="/static/demo_step3_results.png" alt="Окно с результатами анализа" class="mockup-image">
                     </div>
                  </div>
             </section>
@@ -231,11 +213,10 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 </div>
             </section>
 
-            <!-- Слайд 13: Значение 1 (С ВИЗУАЛОМ) -->
+            <!-- Слайд 13: Значение 1 -->
             <section class="slide">
                  <div class="slide-content">
                     <h1 class="fade-in-up">Это не о данных. <br>Это об <span class="green-text">уверенности.</span></h1>
-                    <img src="/static/meaning_farmer_tablet.jpeg" alt="Фермер с планшетом" class="slide-image fade-in-up delay-1">
                  </div>
             </section>
 
@@ -248,12 +229,11 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 </div>
             </section>
 
-            <!-- Слайд 15: Будущее (С ВИЗУАЛОМ) -->
+            <!-- Слайд 15: Будущее -->
             <section class="slide">
                 <div class="slide-content">
                     <h2 class="fade-in-up">Это только начало.</h2>
                     <h1 class="fade-in-up delay-1">Мы строим будущее, где ни один колос не будет потерян.</h1>
-                    <img src="/static/future_harvester.jpeg" alt="Комбайн на закате" class="slide-image fade-in-up delay-2">
                 </div>
             </section>
             
@@ -292,12 +272,12 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 </div>
             </section>
 
-            <!-- Слайд 17: Финал -->
+            <!-- Слайд 17: Финал (С ЛОГО) -->
             <section class="slide">
                 <div class="slide-content">
                      <div class="logo fade-in-up">
                         <div class="logo-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.42 12.61a2.1 2.1 0 1 1 2.97 2.97L7.95 21 4 22l.99-3.95 5.43-5.44Z"/><path d="M14 4c6.42 6.5 10 14 10 14"/><path d="M13.5 8.5c4.5 4.5 8 10 8 10"/></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.42 12.61a2.1 2.1 0 1 1 2.97 2.97L7.95 21 4 22l.99-3.95 5.43-5.44Z"/><path d="M14 4c6.42 6.5 10 14 10 14"/><path d="M13.5 8.5c4.5 4.5 8 10 8 10"/></svg>
                         </div>
                         <span>Plotix Agro</span>
                     </div>
@@ -312,15 +292,13 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 :root {
     --base-green: #34d399; /* emerald-400 */
     --dark-green: #059669; /* emerald-600 */
-    --light-green-bg: rgba(52, 211, 153, 0.05);
     --text-primary: #1f2937; /* gray-800 */
     --text-secondary: #4b5563; /* gray-600 */
     --background: #ffffff;
-    /* ИЗМЕНЕНИЕ: Шрифт Myriad (Apple system stack) */
+    /* ОБНОВЛЕННЫЙ ШРИФТ */
     --font-family: 'Myriad Set Pro', 'Myriad Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
-/* Принудительно устанавливаем фон для контейнера */
 .presentation-container {
     background-color: var(--background);
     position: fixed;
@@ -328,17 +306,15 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     left: 0;
     width: 100vw;
     height: 100vh;
-    z-index: 9999; /* Поверх всего приложения */
+    z-index: 9999;
     font-family: var(--font-family);
     color: var(--text-primary);
 }
 
 .slide {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -352,28 +328,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     background-color: var(--background);
 }
 
-/* СТИЛЬ ДЛЯ СЛАЙДОВ С ФОНОМ */
-.slide.full-bleed {
-    color: white;
-    background-size: cover;
-    background-position: center center;
-}
-.slide.full-bleed::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background-color: rgba(0, 0, 0, 0.4);
-    z-index: 1;
-}
-.slide.full-bleed .slide-content {
-    position: relative;
-    z-index: 2;
-}
-.slide.full-bleed h1, .slide.full-bleed h2, .slide.full-bleed h3 {
-    color: white;
-    text-shadow: 0 2px 10px rgba(0,0,0,0.5);
-}
-
 .slide.active {
     opacity: 1;
     visibility: visible;
@@ -385,7 +339,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     width: 100%;
 }
 
-/* --- Типографика --- */
+/* --- Типографика и Логотип --- */
 
 .slide h1 {
     font-size: clamp(2.5rem, 6vw, 4.5rem);
@@ -405,8 +359,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     color: inherit;
 }
 
-/* Делаем текст на обычных слайдах серым, если не переопределено */
-.slide:not(.full-bleed):not([style*="background-color"]) h2 {
+.slide:not([style*="background-color"]) h2 {
      color: var(--text-secondary);
 }
 
@@ -416,7 +369,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     margin: 20px 0 0 0;
     color: inherit;
 }
-.slide:not(.full-bleed) h3 {
+.slide:not([style*="background-color"]) h3 {
      color: var(--text-secondary);
 }
 
@@ -428,7 +381,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 }
 
 .green-text {
-    color: var(--base-green); /* Используем более яркий зеленый на темном/белом фоне */
+    color: var(--base-green);
 }
 
 .logo {
@@ -450,24 +403,17 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     display: flex;
     justify-content: center;
     align-items: center;
+    flex-shrink: 0;
 }
 
-.logo-icon svg {
+.logo-svg {
     width: 60%;
     height: 60%;
     color: white;
 }
 
-/* СТИЛЬ ДЛЯ ВСТАВЛЕННЫХ ИЗОБРАЖЕНИЙ */
-.slide-image {
-    max-width: 80%;
-    max-height: 55vh;
-    border-radius: 20px;
-    margin-top: 40px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.15);
-}
 
-/* --- Демо-мокап --- */
+/* --- Демо-мокап и новые визуалы --- */
 .demo-mockup {
     width: 100%;
     max-width: 800px;
@@ -480,75 +426,23 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     align-items: center;
     justify-content: center;
     border: 1px solid #e5e7eb;
-    padding: 20px;
+    padding: 1.5rem;
     box-sizing: border-box;
-}
-
-.demo-mockup p {
-    font-size: 1.5rem;
-    font-weight: 500;
-    color: var(--text-primary);
-    margin: 0;
-}
-
-.demo-result {
-    display: flex;
-    justify-content: space-around;
-    width: 100%;
-    align-items: center;
-    text-align: left;
-    gap: 30px;
-}
-
-.demo-map {
-    width: 45%;
-    aspect-ratio: 1/1;
-    background-color: #e5e7eb;
-    border-radius: 15px;
     overflow: hidden;
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
-}
-.demo-map img {
-   width: 100%;
-   height: 100%;
-   object-fit: cover;
 }
 
-.demo-info {
-    width: 50%;
+.mockup-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 8px;
 }
 
-.demo-info .badge {
-    display: inline-block;
-    padding: 6px 14px;
-    border-radius: 99px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: #92400e; /* yellow-800 */
-    background-color: #fcd34d; /* yellow-300 */
-    margin-bottom: 20px;
+.mockup-image-small {
+    max-width: 50%;
+    height: auto;
 }
 
-.demo-info h4 {
-    font-size: 1.1rem;
-    font-weight: 600;
-    margin: 0 0 8px 0;
-    color: var(--text-primary);
-}
-
-.demo-info p, .demo-info ul {
-    font-size: 0.95rem;
-    line-height: 1.5;
-    color: var(--text-secondary);
-    margin: 0 0 15px 0;
-}
-.demo-info ul {
-  list-style-position: inside;
-  padding-left: 0;
-}
-.demo-info li {
-    margin-bottom: 4px;
-}
 
 /* --- Технический слайд --- */
 .tech-slide h2 {
@@ -584,7 +478,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     font-weight: 400;
 }
 
-/* --- Анимации (ИЗ ВАШЕГО КОДА) --- */
+/* --- Анимации --- */
 .fade-in-up {
     opacity: 0;
     transform: translateY(30px);
@@ -596,7 +490,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 
 .fade-in-up.delay-1 { animation-delay: 0.2s; }
 .fade-in-up.delay-2 { animation-delay: 0.4s; }
-.fade-in-up.delay-3 { animation-delay: 0.6s; }
 
 @keyframes fadeInUp {
     to {
@@ -605,7 +498,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     }
 }
 
-/* Навигация */
+/* --- Навигация --- */
 .nav-arrow {
     position: fixed;
     top: 50%;
@@ -617,7 +510,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     display: flex;
     align-items: center;
     justify-content: center;
-    opacity: 0; /* Скрыты по умолчанию для чистоты */
+    opacity: 0;
     transition: opacity 0.3s, background-color 0.3s;
     color: var(--text-primary);
     border-radius: 50%;
@@ -633,13 +526,10 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 #nav-prev { left: 20px; }
 #nav-next { right: 20px; }
 
-/* Адаптив для мобильных */
+/* --- Адаптивность --- */
 @media (max-width: 768px) {
-    .demo-result { flex-direction: column; }
-    .demo-map, .demo-info { width: 100%; }
-    .demo-map { margin-bottom: 20px; }
     .tech-stack { flex-direction: column; gap: 30px; align-items: center; }
-    .tech-column { width: 100%; text-align: center; }
+    .tech-column { width: 100%; max-width: 300px; text-align: center; }
     .tech-column h3 { border-bottom: none; text-decoration: underline; text-decoration-color: var(--base-green);}
 }
 </style>
