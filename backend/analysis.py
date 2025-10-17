@@ -32,6 +32,38 @@ class WorkerCallbackData(BaseModel):
     status: str
     result_data: dict | None = None
 
+def determine_potential_problems(statistics: dict) -> list[str]:
+    """
+    Эвристически определяет список возможных проблем на поле на основе статистики.
+    """
+    problems = []
+    if not statistics:
+        return ["LOW_NDVI"]
+
+    ndvi_stats = statistics.get('ndvi', {})
+    ndwi_stats = statistics.get('ndwi', {})
+    
+    ndvi_mean = ndvi_stats.get('mean', 0)
+    ndwi_mean = ndwi_stats.get('mean', 0)
+    ndvi_std = ndvi_stats.get('std_dev', 0)
+
+    if ndvi_mean < 0.45:
+        problems.append("LOW_NDVI")
+    if ndwi_mean < 0.1:
+        problems.append("DROUGHT_STRESS")
+    if ndwi_mean > 0.4 and ndvi_mean < 0.35:
+        problems.append("WATERLOGGING")
+    if ndvi_std > 0.15:
+        problems.append("FIELD_VARIABILITY")
+
+    problems.append("PEST_STRESS")
+    problems.append("POTASSIUM_DEFICIENCY")
+    
+    if not problems:
+        problems.append("LOW_NDVI")
+
+    return list(set(problems))
+
 @router.post("/fast/{field_id}", response_model=schemas.AnalysisRequestResponse, status_code=status.HTTP_202_ACCEPTED)
 def start_fast_analysis(
     field_id: int,
@@ -143,28 +175,42 @@ async def analysis_callback(
 
     final_result_data = data.result_data or {}
     
-    # --- БЛОК ИЗМЕНЕН ---
     if analysis_record.analysis_type == 'DETAILED' and data.status == 'SUCCESS':
-        print(f"[{data.analysis_id}] Received data from worker. Calling LLM for interpretation...")
+        print(f"[{data.analysis_id}] Received data from worker. Preparing for LLM.")
         
         field_info = analysis_record.field
-        if field_info:
-            # Получаем интерпретацию от LLM
+        statistics = final_result_data.get("statistics", {})
+
+        if field_info and statistics:
+            problem_types = determine_potential_problems(statistics)
+            print(f"[{data.analysis_id}] Heuristically determined problems: {problem_types}")
+
+            relevant_products = []
+            for problem in problem_types:
+                products_for_problem = crud.get_products_by_problem_type(db, problem)
+                relevant_products.extend(products_for_problem)
+            
+            unique_products = list({p.id: p for p in relevant_products}.values())
+            print(f"[{data.analysis_id}] Found {len(unique_products)} unique products for LLM.")
+            
             interpretation = await get_interpretation_from_llm(
-                statistics=final_result_data.get("statistics", {}),
+                statistics=statistics,
+                products=unique_products,
+                field_area=field_info.area_hectares,
+                crop_type=field_info.crop
             )
-            # Добавляем весь блок интерпретации в финальный результат
+            
             final_result_data['interpretation'] = interpretation
             
-            # ВАЖНО: Безопасно проверяем и копируем health_status на верхний уровень
-            # Это ключевое исправление. Метод .get() не вызовет ошибку, если ключа нет.
             health_status = interpretation.get('health_status')
             if health_status:
                 final_result_data['health_status'] = health_status
         else:
-            final_result_data['interpretation'] = {"summary": "Ошибка: не удалось найти данные о поле для полного анализа.", "recommendations": []}
-
-    # --- КОНЕЦ ИЗМЕНЕНИЙ ---
+            final_result_data['interpretation'] = {
+                "summary": "Ошибка: не удалось найти данные о поле или статистику для полного анализа.", 
+                "detailed_recommendations": [], 
+                "health_status": "NEEDS_ATTENTION"
+            }
     
     updated_analysis = crud.update_analysis_status(
         db, 

@@ -14,33 +14,51 @@ if not API_KEY:
 # Инициализируем асинхронный клиент Groq
 client = AsyncGroq(api_key=API_KEY)
 
-def build_prompt(statistics: dict) -> str:
-    """Создает системный промпт для LLM на основе данных анализа."""
+def build_prompt(statistics: dict, products: list, field_area: float, crop_type: str) -> str:
+    """Создает системный промпт для LLM на основе всех данных."""
     
+    products_json_list = [p.to_dict() for p in products] if products else []
+    products_str = json.dumps(products_json_list, indent=2, ensure_ascii=False)
+
     prompt_parts = [
-        "ТЫ — ИИ-ассистент для агронома. Твоя задача — проанализировать данные со спутникового снимка и предоставить краткие, четкие выводы и практические рекомендации.",
-        "Всегда отвечай в формате JSON строго без дополнительных комментариев.",
-        "Вот данные анализа поля в формате JSON:",
-        f"```json\n{json.dumps(statistics, indent=2)}\n```",
-        "Твой ответ ДОЛЖЕН быть JSON-объектом со следующей структурой:",
-        '{\n  "summary": "Краткий вывод о состоянии поля на 1-2 предложения, основанный на всех индексах.",\n  "recommendations": ["Список из 2-3 практических рекомендаций в виде строк."],\n  "health_status": "Выбери строго одно из значений: GOOD, NEEDS_ATTENTION или POOR."\n}',
-        "health_status обязан отражать общий вывод по данным. Не добавляй никаких других пояснений или текста до или после JSON-объекта."
+        "ТЫ — ИИ-ассистент, агроном-экономист. Твоя задача — проанализировать спутниковые данные поля, поставить диагноз и предложить экономически обоснованный план действий.",
+        "Всегда отвечай в формате JSON строго без дополнительных комментариев или текста до/после JSON.",
+        "Вот данные анализа поля:",
+        f"```json\n{json.dumps(statistics, indent=2, ensure_ascii=False)}\n```",
+        f"Дополнительная информация: Площадь поля: {field_area:.2f} га. Выращиваемая культура: {crop_type}.",
+        "\nНиже приведен список доступных агрохимических решений и услуг. Твоя задача — выбрать из них наиболее подходящие.",
+        f"```json\n{products_str}\n```",
+        "\nТвои ЗАДАЧИ:",
+        "1. **Общий вывод (summary):** Напиши краткий вывод о состоянии поля (1-2 предложения), основываясь на всех индексах (NDVI, NDWI, и т.д.) и их однородности (std_dev).",
+        "2. **Статус (health_status):** Присвой полю один из статусов: 'GOOD', 'NEEDS_ATTENTION' или 'POOR'.",
+        "3. **Детальные рекомендации (detailed_recommendations):** Выбери 1 или 2 НАИБОЛЕЕ подходящих решения из предоставленного списка. Если ни одно не подходит, оставь массив пустым. Для каждого выбранного решения:",
+        "   - `product_name`: Название продукта/услуги.",
+        "   - `application_method`: Технология применения (возьми из описания).",
+        "   - `estimated_cost`: Рассчитай ОБЩУЮ примерную стоимость, умножив `avg_cost_per_hectare` на площадь поля. Результат должен быть числом.",
+        "   - `rationale`: Напиши краткое, но убедительное обоснование, почему именно это решение подходит в данном случае, ссылаясь на данные из статистики.",
+        "\nТвой ответ ДОЛЖЕН быть JSON-объектом СТРОГО со следующей структурой:",
+        '{\n'
+        '  "summary": "Краткий вывод о состоянии поля...",\n'
+        '  "health_status": "NEEDS_ATTENTION",\n'
+        '  "detailed_recommendations": [\n'
+        '    {\n'
+        '      "product_name": "Название продукта 1",\n'
+        '      "application_method": "Описание технологии...",\n'
+        '      "estimated_cost": 12345.67,\n'
+        '      "rationale": "Обоснование выбора..."\n'
+        '    }\n'
+        '  ]\n'
+        '}'
     ]
     return "\n".join(prompt_parts)
 
 @retry(
-    # Pillar 1: Делаем не более 3 попыток (1 первая + 2 повторных)
     stop=stop_after_attempt(3), 
-    
-    # Pillar 2 & 3: Настраиваем "умное ожидание"
-    # Сначала ждем экспоненциально (1с*2^0=1с, 1с*2^1=2с, ...), но не меньше 1с и не больше 10с
-    # А затем добавляем "дрожание" - случайную задержку от 0 до 2 секунд.
     wait=wait_exponential(multiplier=1, min=1, max=10) + wait_random(0, 2)
 )
 async def _call_groq_api_with_retry(prompt: str) -> dict:
     """
     Внутренняя, "обернутая" в логику повторов функция.
-    Она будет автоматически перезапускаться декоратором @retry в случае ошибки.
     """
     print("Attempting to call Groq API...")
     try:
@@ -48,59 +66,49 @@ async def _call_groq_api_with_retry(prompt: str) -> dict:
             messages=[{"role": "user", "content": prompt}],
             model="llama-3.1-8b-instant",
             temperature=0.4,
-            max_tokens=1024,
+            max_tokens=2048,
             top_p=1,
             response_format={"type": "json_object"},
         )
         response_content = chat_completion.choices[0].message.content
         interpretation = json.loads(response_content)
         
-        # Простая валидация ответа
         if (
             "summary" in interpretation
-            and "recommendations" in interpretation
             and "health_status" in interpretation
+            and "detailed_recommendations" in interpretation
+            and isinstance(interpretation["detailed_recommendations"], list)
             and interpretation["health_status"] in {"GOOD", "NEEDS_ATTENTION", "POOR"}
         ):
-            print("Groq API call successful with valid structure.")
+            print("Groq API call successful with valid new structure.")
             return interpretation
         else:
-            # Если Groq вернул не то, что мы ждали, это тоже ошибка, нужно повторить
-            print("LLM returned incomplete JSON. Forcing a retry...")
-            raise ValueError("Incomplete JSON structure from LLM.")
+            print("LLM returned incomplete JSON for detailed recommendations. Forcing a retry...")
+            raise ValueError("Incomplete detailed JSON structure from LLM.")
 
     except Exception as e:
-        # Если произошла любая ошибка (сетевая, 500 от сервера, и т.д.)
-        # мы просто выводим сообщение и "перевыбрасываем" исключение.
-        # Tenacity поймает его и решит, нужно ли делать еще одну попытку.
         print(f"An error occurred: {e}. Tenacity will handle the retry if attempts are left.")
         raise e
 
-async def get_interpretation_from_llm(statistics: dict) -> dict:
+async def get_interpretation_from_llm(statistics: dict, products: list, field_area: float, crop_type: str) -> dict:
     """
     Основная функция, которую вызывает остальной код.
-    Она скрывает в себе всю сложность повторных попыток.
     """
     if not statistics:
         return {
             "summary": "Недостаточно данных для анализа.",
-            "recommendations": ["Проведите повторный анализ поля."]
+            "health_status": "NEEDS_ATTENTION",
+            "detailed_recommendations": []
         }
         
-    prompt = build_prompt(statistics)
+    prompt = build_prompt(statistics, products, field_area, crop_type)
     
     try:
-        # Мы вызываем нашу "умную" функцию.
-        # Если она успешно вернет результат (даже со второй или третьей попытки),
-        # мы просто получим его здесь.
         return await _call_groq_api_with_retry(prompt)
     except Exception as e:
-        # Этот блок `except` сработает только в одном случае:
-        # если ВСЕ попытки, определенные в @retry (в нашем случае 3), провалились.
-        # Это наша последняя линия обороны.
         print(f"Failed to get interpretation from LLM after all retries. Error: {e}")
-        # Возвращаем пользователю осмысленное сообщение об ошибке
         return {
             "summary": "Не удалось получить интерпретацию от ИИ-ассистента. Сервис временно недоступен.",
-            "recommendations": ["Статистика рассчитана, но рекомендации от ИИ получить не удалось. Пожалуйста, попробуйте провести анализ позже."]
+            "health_status": "NEEDS_ATTENTION",
+            "detailed_recommendations": []
         }

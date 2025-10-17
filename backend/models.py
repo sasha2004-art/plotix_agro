@@ -68,4 +68,14 @@ class AgriculturalProduct(Base):
     avg_cost_per_hectare = Column(Float, nullable=False)
     application_method = Column(Text, nullable=True)
     description = Column(Text, nullable=True)
+
+    def to_dict(self):
+        """Сериализует объект в словарь для передачи в LLM."""
+        return {
+            "name": self.name,
+            "solves_problem": self.solves_problem,
+            "avg_cost_per_hectare": self.avg_cost_per_hectare,
+            "application_method": self.application_method,
+            "description": self.description,
+        }
 # --- КОНЕЦ НОВОГО БЛОКА ---
