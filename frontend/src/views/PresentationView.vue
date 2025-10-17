@@ -179,27 +179,47 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                  <div class="slide-content">
                     <h2 class="fade-in-up">Шаг 1: Просто очертите ваше поле.</h2>
                     <div class="demo-mockup fade-in-up delay-1">
+                         <!-- Картинку demo_step1_draw.png нужно положить в frontend/public/static/ -->
                          <img src="/static/demo_step1_draw.png" alt="Очерчивание поля на карте" class="mockup-image">
                     </div>
                  </div>
             </section>
             
-            <!-- Слайд 10: Демонстрация 3 (ШАГ 2 - ОБНОВЛЕН) -->
+            <!-- Слайд 10: Демонстрация 3 (ШАГ 2 - ИЗМЕНЕН) -->
             <section class="slide">
                  <div class="slide-content">
                     <h2 class="fade-in-up">Шаг 2: Нажмите одну кнопку.</h2>
-                     <div class="demo-mockup fade-in-up delay-1">
-                         <img src="/static/demo_step2_button.png" alt="Кнопка Запустить детальный анализ" class="mockup-image-small">
+                     <div class="demo-mockup fade-in-up delay-1" style="align-items: flex-start; padding-top: 4rem; justify-content: center;">
+                         <!-- Это стилизованный HTML-элемент, имитирующий кнопку из интерфейса -->
+                         <button class="demo-button">Запустить детальный анализ</button>
                     </div>
                  </div>
             </section>
             
-            <!-- Слайд 11: Демонстрация 4 (ШАГ 3 - ОБНОВЛЕН) -->
+            <!-- Слайд 11: Демонстрация 4 (ШАГ 3 - ИЗМЕНЕН) -->
             <section class="slide">
                  <div class="slide-content">
                     <h2 class="fade-in-up">Шаг 3: Получите ясные рекомендации. Мгновенно.</h2>
-                    <div class="demo-mockup fade-in-up delay-1">
-                         <img src="/static/demo_step3_results.png" alt="Окно с результатами анализа" class="mockup-image">
+                    <div class="demo-mockup fade-in-up delay-1 demo-results-mockup">
+                        <!-- Это HTML-блок, имитирующий карточку с результатами анализа -->
+                        <div class="results-header">
+                            <div class="results-title">Сводка Анализа</div>
+                            <div class="results-status-badge">Требует внимания</div>
+                        </div>
+                        <div class="results-body">
+                            <div class="results-section">
+                                <h4>Выводы ИИ:</h4>
+                                <p>Обнаружены участки с пониженным NDVI в южной части поля, что может свидетельствовать о дефиците азота или локальном стрессе растений.</p>
+                            </div>
+                            <div class="results-section">
+                                <h4>Рекомендации:</h4>
+                                <ul>
+                                    <li>Провести точечное внесение азотных удобрений (Аммиачная селитра).</li>
+                                    <li>Проверить систему полива в южной части поля.</li>
+                                    <li>Запланировать повторный анализ через 7-10 дней.</li>
+                                </ul>
+                            </div>
+                        </div>
                     </div>
                  </div>
             </section>
@@ -441,6 +461,75 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 .mockup-image-small {
     max-width: 50%;
     height: auto;
+}
+
+/* --- Стили для демо-элементов на слайдах 10 и 11 --- */
+.demo-button {
+    background-color: #1f2937; /* gray-800, имитация primary */
+    color: #f9fafb; /* gray-50, имитация primary-foreground */
+    padding: 0.75rem 1.5rem;
+    font-size: 1.125rem;
+    font-weight: 500;
+    border-radius: 0.5rem;
+    border: none;
+    cursor: default;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    transition: transform 0.2s;
+}
+.demo-button:hover {
+    transform: translateY(-2px);
+}
+
+.demo-results-mockup {
+    padding: 2.5rem;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+.results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+.results-title {
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.results-status-badge {
+    background-color: #f59e0b; /* yellow-500 */
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    font-weight: 600;
+    font-size: 1rem;
+}
+.results-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+.results-section h4 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--text-primary);
+}
+.results-section p, .results-section li {
+    font-size: 1.1rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+.results-section ul {
+    list-style-position: inside;
+    list-style-type: '✓ ';
+    padding-left: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
 }
 
 
