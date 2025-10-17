@@ -147,7 +147,7 @@
               </li>
               <li class="flex items-start gap-3">
                 <Check class="w-5 h-5 text-green-600 mt-1 flex-shrink-0" />
-                <span class="text-gray-700">Сравнительный анализ полей</span>
+                <span class="text-gray-700">Подробная инструкция по улучшению качества полей</span>
               </li>
             </ul>
           </div>
