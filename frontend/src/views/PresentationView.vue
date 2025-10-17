@@ -1,3 +1,33 @@
+your-vue-project/
+├── public/
+│   ├── static/   <-- СОЗДАЙТЕ ЭТУ ПАПКУ
+│   │   ├── breakthrough_satellite.jpeg
+│   │   ├── demo_draw_field.jpeg
+│   │   ├── demo_ndvi_map.jpeg
+│   │   ├── future_harvester.jpeg
+│   │   ├── meaning_farmer_tablet.jpeg
+│   │   ├── problem_too_late.jpeg
+│   │   └── problem_why.jpeg
+│   └── ... (другие файлы, например, favicon.ico)
+├── src/
+│   └── ... (ваши компоненты)
+└── ... (package.json, vite.config.js, и т.д.)```
+
+Теперь скачайте эти 7 изображений и сохраните их в папку `public/static` с указанными именами:
+
+1.  **`problem_why.jpeg`**: [https://i.imgur.com/8zL4XfE.jpeg](https://i.imgur.com/8zL4XfE.jpeg)
+2.  **`problem_too_late.jpeg`**: [https://i.imgur.com/a4yPmh7.jpeg](https://i.imgur.com/a4yPmh7.jpeg)
+3.  **`breakthrough_satellite.jpeg`**: [https://i.imgur.com/uNf8N3U.jpeg](https://i.imgur.com/uNf8N3U.jpeg)
+4.  **`demo_draw_field.jpeg`**: [https://i.imgur.com/r6w5g3B.jpeg](https://i.imgur.com/r6w5g3B.jpeg)
+5.  **`demo_ndvi_map.jpeg`**: [https://i.imgur.com/1I2n89w.jpeg](https://i.imgur.com/1I2n89w.jpeg)
+6.  **`meaning_farmer_tablet.jpeg`**: [https://i.imgur.com/gK98l1J.jpeg](https://i.imgur.com/gK98l1J.jpeg)
+7.  **`future_harvester.jpeg`**: [https://i.imgur.com/J3a5m5T.jpeg](https://i.imgur.com/J3a5m5T.jpeg)
+
+### Шаг 2: Используйте обновленный код компонента
+
+Вот ваш компонент, в котором все пути к изображениям (`src` и `background-image`) заменены на локальные.
+
+```vue
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import websocketService from '@/services/websocketService';
@@ -123,7 +153,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
             </section>
 
             <!-- Слайд 3: Проблема 2 (С ВИЗУАЛОМ) -->
-            <section class="slide full-bleed" style="background-image: url('https://i.imgur.com/8zL4XfE.jpeg');">
+            <section class="slide full-bleed" style="background-image: url('/static/problem_why.jpeg');">
                 <div class="slide-content">
                     <h1 class="fade-in-up">Почему?</h1>
                     <h3 class="fade-in-up delay-1">Скрытые болезни. Недостаток влаги. Неэффективные удобрения.</h3>
@@ -131,7 +161,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
             </section>
             
             <!-- Слайд 4: Проблема 3 (С ВИЗУАЛОМ) -->
-            <section class="slide full-bleed" style="background-image: url('https://i.imgur.com/a4yPmh7.jpeg');">
+            <section class="slide full-bleed" style="background-image: url('/static/problem_too_late.jpeg');">
                 <div class="slide-content">
                     <h2 class="fade-in-up">Проблема невидима для человеческого глаза.</h2>
                     <h1 class="fade-in-up delay-1">До тех пор, пока не станет слишком поздно.</h1>
@@ -163,7 +193,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 <div class="slide-content">
                     <h2 class="fade-in-up">Спутниковые данные + Искусственный интеллект</h2>
                     <h1 class="fade-in-up delay-1 green-text">= Полное понимание вашего поля.</h1>
-                    <img src="https://i.imgur.com/uNf8N3U.jpeg" alt="Спутник над Землей" class="slide-image fade-in-up delay-2">
+                    <img src="/static/breakthrough_satellite.jpeg" alt="Спутник над Землей" class="slide-image fade-in-up delay-2">
                 </div>
             </section>
 
@@ -181,7 +211,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                     <h2 class="fade-in-up">Шаг 1: Просто очертите ваше поле.</h2>
                     <div class="demo-mockup fade-in-up delay-1">
                          <div class="demo-map">
-                            <img src="https://i.imgur.com/r6w5g3B.jpeg" alt="Карта поля">
+                            <img src="/static/demo_draw_field.jpeg" alt="Карта поля">
                          </div>
                     </div>
                  </div>
@@ -204,7 +234,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                     <div class="demo-mockup fade-in-up delay-1">
                          <div class="demo-result">
                              <div class="demo-map">
-                                <img src="https://i.imgur.com/1I2n89w.jpeg" alt="NDVI Карта">
+                                <img src="/static/demo_ndvi_map.jpeg" alt="NDVI Карта">
                              </div>
                              <div class="demo-info">
                                 <div class="badge">Требует внимания</div>
@@ -235,7 +265,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
             <section class="slide">
                  <div class="slide-content">
                     <h1 class="fade-in-up">Это не о данных. <br>Это об <span class="green-text">уверенности.</span></h1>
-                    <img src="https://i.imgur.com/gK98l1J.jpeg" alt="Фермер с планшетом" class="slide-image fade-in-up delay-1">
+                    <img src="/static/meaning_farmer_tablet.jpeg" alt="Фермер с планшетом" class="slide-image fade-in-up delay-1">
                  </div>
             </section>
 
@@ -253,11 +283,11 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 <div class="slide-content">
                     <h2 class="fade-in-up">Это только начало.</h2>
                     <h1 class="fade-in-up delay-1">Мы строим будущее, где ни один колос не будет потерян.</h1>
-                    <img src="https://i.imgur.com/J3a5m5T.jpeg" alt="Комбайн на закате" class="slide-image fade-in-up delay-2">
+                    <img src="/static/future_harvester.jpeg" alt="Комбайн на закате" class="slide-image fade-in-up delay-2">
                 </div>
             </section>
             
-            <!-- НОВЫЙ СЛАЙД 16: Техническая информация -->
+            <!-- СЛАЙД 16: Техническая информация -->
             <section class="slide">
                 <div class="slide-content tech-slide">
                     <h2 class="fade-in-up">Технологический стек</h2>
