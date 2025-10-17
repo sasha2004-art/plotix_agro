@@ -188,9 +188,9 @@ watch(() => websocketService.lastMessage, (newMessage) => {
             <section class="slide">
                  <div class="slide-content">
                     <h2 class="fade-in-up">Шаг 2: Нажмите одну кнопку.</h2>
-                     <!-- ИЗМЕНЕНИЕ ЗДЕСЬ: Убран padding у контейнера и изменены классы/стили кнопки -->
-                     <div class="demo-mockup fade-in-up delay-1" style="padding: 0;">
-                         <button class="demo-button w-full h-full text-4xl" style="border-radius: 1rem;">
+                     <!-- ИЗМЕНЕНИЕ ЗДЕСЬ -->
+                     <div class="demo-mockup fade-in-up delay-1">
+                         <button class="demo-button demo-button-large">
                             Запустить детальный анализ
                          </button>
                     </div>
@@ -500,11 +500,21 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     display: flex;
     align-items: center;
     justify-content: center;
+    text-align: center;
 }
 .demo-button:hover {
     transform: translateY(-2px);
     background-color: #374151;
 }
+
+/* ИЗМЕНЕНИЕ ЗДЕСЬ: Новый класс для большой кнопки */
+.demo-button-large {
+    padding: 2.5rem 3rem;
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    border-radius: 1.25rem;
+    line-height: 1.2;
+}
+
 
 .demo-results-mockup {
     padding: 1rem;
