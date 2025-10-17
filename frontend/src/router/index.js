@@ -8,12 +8,15 @@ import DashboardView from '../views/DashboardView.vue';
 import DashboardLayout from '../layouts/DashboardLayout.vue';
 import NotFoundView from '../views/NotFoundView.vue';
 import ServerErrorView from '../views/ServerErrorView.vue';
-
-// --- ИМПОРТИРУЙТЕ НОВЫЙ КОМПОНЕНТ ---
+import PresentationView from '../views/PresentationView.vue';
 import SettingsView from '../views/SettingsView.vue';
 
 const routes = [
-  // ... (существующие маршруты для Landing, Login, Register)
+  {
+    path: '/presentation',
+    name: 'Presentation',
+    component: PresentationView,
+  },
   {
     path: '/',
     name: 'Landing',
@@ -39,7 +42,6 @@ const routes = [
         name: 'Dashboard',
         component: DashboardView,
       },
-      // --- ДОБАВЬТЕ ЭТОТ ОБЪЕКТ В МАССИВ children ---
       {
         path: 'settings', // -> будет доступен по /dashboard/settings
         name: 'Settings',
@@ -47,7 +49,6 @@ const routes = [
       },
     ],
   },
-  // ... (существующие маршруты для ошибок)
   {
     path: '/500',
     name: 'ServerError',
@@ -65,7 +66,6 @@ const router = createRouter({
   routes,
 });
 
-// ... (существующий код router.beforeEach)
 router.beforeEach((to, from, next) => {
   const loggedIn = localStorage.getItem('access_token');
 
@@ -75,6 +75,5 @@ router.beforeEach((to, from, next) => {
     next();
   }
 });
-
 
 export default router;
