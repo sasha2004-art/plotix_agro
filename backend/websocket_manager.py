@@ -28,4 +28,12 @@ class ConnectionManager:
             for connection in self.active_connections[user_id]:
                 await connection.send_text(message)
 
+    # --- НОВЫЙ МЕТОД ---
+    async def broadcast_to_user_peers(self, user_id: int, message: str, sender: WebSocket):
+        """Отправляет сообщение всем клиентам пользователя, кроме отправителя."""
+        if user_id in self.active_connections:
+            for connection in self.active_connections[user_id]:
+                if connection != sender:
+                    await connection.send_text(message)
+
 manager = ConnectionManager()
