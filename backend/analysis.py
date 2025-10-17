@@ -145,15 +145,27 @@ async def analysis_callback(
     # Логика для успешных результатов
     final_result_data = data.result_data or {}
     
-    # Если это ДЕТАЛЬНЫЙ анализ, обогащаем его данными от LLM
+    # --- БЛОК ИЗМЕНЕН ---
     if analysis_record.analysis_type == 'DETAILED' and data.status == 'SUCCESS':
         print(f"[{data.analysis_id}] Received data from worker. Calling LLM for interpretation...")
-        interpretation = await get_interpretation_from_llm(final_result_data.get("statistics", {}))
-        final_result_data['interpretation'] = interpretation
-        if interpretation and interpretation.get('health_status'):
-            final_result_data['health_status'] = interpretation['health_status']
+        
+        # Получаем связанные данные поля из записи анализа
+        field_info = analysis_record.field
+        if field_info:
+            interpretation = await get_interpretation_from_llm(
+                statistics=final_result_data.get("statistics", {}),
+                field_area_hectares=field_info.area_hectares,
+                crop_type=field_info.crop
+            )
+            final_result_data['interpretation'] = interpretation
+            if interpretation and interpretation.get('health_status'):
+                final_result_data['health_status'] = interpretation['health_status']
+        else:
+             # Обработка случая, если поле не найдено (маловероятно)
+            final_result_data['interpretation'] = {"summary": "Ошибка: не удалось найти данные о поле для полного анализа.", "detailed_recommendations": []}
+
+    # --- КОНЕЦ ИЗМЕНЕНИЙ ---
     
-    # Обновляем запись в БД финальными данными
     updated_analysis = crud.update_analysis_status(
         db, 
         analysis_id=data.analysis_id,
