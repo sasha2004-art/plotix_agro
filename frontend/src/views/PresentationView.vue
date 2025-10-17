@@ -100,7 +100,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 <div class="slide-content">
                     <div class="logo fade-in-up">
                         <div class="logo-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13V7a7 7 0 0 1 14 0v6a7 7 0 0 1-7 7z" /><path d="M12 20v-9" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
                         </div>
                         <span>Plotix Agro</span>
                     </div>
@@ -150,7 +150,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 <div class="slide-content">
                     <div class="logo fade-in-up">
                         <div class="logo-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13V7a7 7 0 0 1 14 0v6a7 7 0 0 1-7 7z" /><path d="M12 20v-9" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
                         </div>
                         <span>Plotix Agro</span>
                     </div>
@@ -228,7 +228,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                     <h1 class="fade-in-up delay-1">
                         <span class="inline-logo-container">
                             <span class="inline-logo-icon">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="inline-logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13V7a7 7 0 0 1 14 0v6a7 7 0 0 1-7 7z" /><path d="M12 20v-9" /></svg>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="inline-logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
                             </span>
                             Plotix Agro
                         </span>
@@ -302,7 +302,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
                 <div class="slide-content">
                      <div class="logo fade-in-up">
                         <div class="logo-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13V7a7 7 0 0 1 14 0v6a7 7 0 0 1-7 7z" /><path d="M12 20v-9" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
                         </div>
                         <span>Plotix Agro</span>
                     </div>
@@ -333,6 +333,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     z-index: 9999;
     font-family: var(--font-family);
     color: var(--text-primary);
+    overflow: hidden;
 }
 
 .slide {
@@ -366,7 +367,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 /* --- Типографика и Логотип --- */
 
 .slide h1 {
-    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-size: clamp(1.8rem, 5vw, 4.5rem);
     font-weight: 600;
     margin: 0;
     line-height: 1.1;
@@ -375,7 +376,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 }
 
 .slide h2 {
-    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-size: clamp(1.5rem, 4vw, 3.5rem);
     font-weight: 500;
     margin: 0;
     line-height: 1.2;
@@ -388,7 +389,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 }
 
 .slide h3 {
-    font-size: clamp(1.5rem, 3vw, 2.5rem);
+    font-size: clamp(1.2rem, 2.5vw, 2.5rem);
     font-weight: 400;
     margin: 20px 0 0 0;
     color: inherit;
@@ -398,7 +399,7 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 }
 
 .slide p {
-    font-size: clamp(1rem, 2vw, 1.5rem);
+    font-size: clamp(1rem, 1.8vw, 1.5rem);
     line-height: 1.6;
     margin-top: 20px;
     color: var(--text-secondary);
@@ -413,16 +414,15 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     align-items: center;
     gap: 15px;
     font-weight: 600;
-    font-size: clamp(2rem, 4vw, 3rem);
+    font-size: clamp(1.8rem, 3.5vw, 3rem);
     color: inherit;
     justify-content: center;
     letter-spacing: -0.02em;
 }
 
 .logo-icon {
-    width: clamp(40px, 6vw, 60px);
-    height: clamp(40px, 6vw, 60px);
-    /* ИЗМЕНЕНИЕ: Убираем фон, добавляем рамку */
+    width: clamp(35px, 5vw, 60px);
+    height: clamp(35px, 5vw, 60px);
     background-color: transparent;
     border: 3px solid var(--base-green);
     border-radius: 12px;
@@ -435,7 +435,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 .logo-svg {
     width: 60%;
     height: 60%;
-    /* ИЗМЕНЕНИЕ: Делаем иконку зеленой */
     color: var(--dark-green);
 }
 
@@ -448,7 +447,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 .inline-logo-icon {
     width: 1.1em;
     height: 1.1em;
-    /* ИЗМЕНЕНИЕ: Убираем фон, добавляем рамку */
     background-color: transparent;
     border: 0.1em solid var(--base-green);
     border-radius: 0.25em;
@@ -461,7 +459,6 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 .inline-logo-svg {
     width: 60%;
     height: 60%;
-    /* ИЗМЕНЕНИЕ: Делаем иконку зеленой */
     color: var(--dark-green);
 }
 
@@ -469,16 +466,16 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 .demo-mockup {
     width: 100%;
     max-width: 800px;
-    margin: 40px auto 0;
+    margin: 2rem auto 0;
     aspect-ratio: 16/9;
     background-color: #f9fafb;
-    border-radius: 20px;
+    border-radius: 1rem;
     box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15);
     display: flex;
     align-items: center;
     justify-content: center;
     border: 1px solid #e5e7eb;
-    padding: 1.5rem;
+    padding: 1rem;
     box-sizing: border-box;
     overflow: hidden;
 }
@@ -487,14 +484,14 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: 8px;
+    border-radius: 0.5rem;
 }
 
 .demo-button {
     background-color: #1f2937;
     color: #f9fafb;
     padding: 0.75rem 1.5rem;
-    font-size: 1.125rem;
+    font-size: clamp(0.9rem, 1.5vw, 1.125rem);
     font-weight: 500;
     border-radius: 0.5rem;
     border: none;
@@ -507,77 +504,79 @@ watch(() => websocketService.lastMessage, (newMessage) => {
 }
 
 .demo-results-mockup {
-    padding: 2.5rem;
+    padding: 1rem;
     text-align: left;
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 1rem;
 }
 .results-header {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
     padding-bottom: 1rem;
     border-bottom: 1px solid #e5e7eb;
 }
 .results-title {
-    font-size: 1.75rem;
+    font-size: clamp(1rem, 2.5vw, 1.75rem);
     font-weight: 600;
     color: var(--text-primary);
 }
 .results-status-badge {
     background-color: #f59e0b;
     color: white;
-    padding: 0.5rem 1rem;
+    padding: 0.25rem 0.75rem;
     border-radius: 9999px;
     font-weight: 600;
-    font-size: 1rem;
+    font-size: clamp(0.8rem, 1.8vw, 1rem);
 }
 .results-body {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 1rem;
 }
 .results-section h4 {
-    font-size: 1.1rem;
+    font-size: clamp(0.9rem, 2vw, 1.1rem);
     font-weight: 600;
     margin-bottom: 0.5rem;
     color: var(--text-primary);
 }
 .results-section p, .results-section li {
-    font-size: 1.1rem;
+    font-size: clamp(0.8rem, 1.8vw, 1.1rem);
     color: var(--text-secondary);
-    line-height: 1.6;
+    line-height: 1.5;
 }
 .results-section ul {
     list-style-position: inside;
     list-style-type: '✓ ';
-    padding-left: 0.5rem;
+    padding-left: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.5rem;
 }
 
 
 /* --- Технический слайд --- */
 .tech-slide h2 {
-    margin-bottom: 50px;
+    margin-bottom: 2rem;
     color: var(--text-primary) !important;
 }
 .tech-stack {
     display: flex;
     justify-content: center;
-    gap: 60px;
+    gap: 1.5rem;
     width: 100%;
     text-align: left;
+    flex-direction: column;
 }
 .tech-column h3 {
-    font-size: 1.2rem;
+    font-size: clamp(1rem, 2vw, 1.2rem);
     font-weight: 600;
     color: var(--text-primary) !important;
     border-bottom: 2px solid var(--base-green);
-    padding-bottom: 10px;
-    margin: 0 0 15px 0;
+    padding-bottom: 0.5rem;
+    margin: 0 0 1rem 0;
     letter-spacing: 0.05em;
     text-transform: uppercase;
 }
@@ -587,9 +586,9 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     margin: 0;
 }
 .tech-column li {
-    font-size: 1.1rem;
+    font-size: clamp(0.9rem, 1.8vw, 1.1rem);
     color: var(--text-secondary);
-    margin-bottom: 12px;
+    margin-bottom: 0.75rem;
     font-weight: 400;
 }
 
@@ -618,8 +617,8 @@ watch(() => websocketService.lastMessage, (newMessage) => {
     position: fixed;
     top: 50%;
     transform: translateY(-50%);
-    width: 60px;
-    height: 60px;
+    width: 44px;
+    height: 44px;
     z-index: 10;
     cursor: pointer;
     display: flex;
@@ -638,13 +637,24 @@ watch(() => websocketService.lastMessage, (newMessage) => {
   background-color: rgba(0,0,0,0.05);
 }
 
-#nav-prev { left: 20px; }
-#nav-next { right: 20px; }
+#nav-prev { left: 10px; }
+#nav-next { right: 10px; }
 
 /* --- Адаптивность --- */
-@media (max-width: 768px) {
-    .tech-stack { flex-direction: column; gap: 30px; align-items: center; }
-    .tech-column { width: 100%; max-width: 300px; text-align: center; }
-    .tech-column h3 { border-bottom: none; text-decoration: underline; text-decoration-color: var(--base-green);}
+@media (min-width: 768px) {
+    .tech-stack { 
+        flex-direction: row;
+        gap: 60px;
+    }
+    .tech-column { 
+        width: 30%;
+        max-width: 300px; 
+    }
+    .nav-arrow {
+        width: 60px;
+        height: 60px;
+    }
+    #nav-prev { left: 20px; }
+    #nav-next { right: 20px; }
 }
 </style>

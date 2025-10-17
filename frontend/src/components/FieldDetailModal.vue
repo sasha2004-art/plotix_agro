@@ -316,19 +316,19 @@ watch(websocketService.lastMessage, (newMessage) => {
 
 <template>
   <Dialog :open="open" @update:open="$emit('update:open', $event)">
-    <DialogContent class="max-w-4xl h-[90vh] flex flex-col">
+    <DialogContent class="max-w-4xl w-[95vw] sm:w-full h-[90vh] flex flex-col">
       <DialogHeader>
-        <DialogTitle class="text-2xl">{{ field.name }}</DialogTitle>
+        <DialogTitle class="text-xl sm:text-2xl">{{ field.name }}</DialogTitle>
         <DialogDescription>
           {{ field.area_hectares.toFixed(2) }} га · {{ cropLabel }}
         </DialogDescription>
       </DialogHeader>
 
-      <div class="flex-grow overflow-y-auto pr-4 space-y-4">
+      <div class="flex-grow overflow-y-auto pr-2 sm:pr-4 space-y-4">
         <Accordion type="single" collapsible class="w-full" v-model="activeAccordionItem">
           
           <AccordionItem value="item-detailed">
-            <AccordionTrigger class="text-lg">Детальный AI-анализ</AccordionTrigger>
+            <AccordionTrigger class="text-base sm:text-lg">Детальный AI-анализ</AccordionTrigger>
             <AccordionContent class="space-y-4 pt-4">
               
               <div v-if="detailedAnalysisState === 'idle'">
@@ -337,7 +337,7 @@ watch(websocketService.lastMessage, (newMessage) => {
 
               <div v-if="detailedAnalysisState === 'pending'" class="flex items-center space-x-2 text-muted-foreground">
                 <Icon icon="svg-spinners:3-dots-bounce" class="h-5 w-5" />
-                <span>Выполняется комплексный анализ... Это может занять несколько минут.</span>
+                <span>Выполняется анализ...</span>
               </div>
               
               <div v-if="detailedAnalysisState === 'error'" class="p-4 border rounded-lg bg-destructive/10 text-destructive">
@@ -348,10 +348,10 @@ watch(websocketService.lastMessage, (newMessage) => {
               <div v-if="detailedAnalysisState === 'success' && detailedAnalysisResult" class="space-y-6">
                 <!-- Блок "Сводка Анализа" -->
                 <div class="p-4 border rounded-lg bg-card">
-                  <h3 class="text-xl font-semibold mb-3">Сводка Анализа</h3>
+                  <h3 class="text-lg sm:text-xl font-semibold mb-3">Сводка Анализа</h3>
                   <div
                     v-if="currentAnalysisMeta"
-                    class="flex flex-wrap items-center gap-3 text-sm text-muted-foreground mb-4"
+                    class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground mb-4"
                   >
                     <span>{{ getAnalysisTypeLabel(currentAnalysisMeta.analysis_type) }} анализ</span>
                     <span v-if="currentAnalysisMeta.createdAt">
@@ -360,8 +360,8 @@ watch(websocketService.lastMessage, (newMessage) => {
                     <Badge v-if="isViewingHistorical" variant="outline">Из истории</Badge>
                   </div>
                   <div class="flex items-center gap-4 mb-4">
-                    <span class="font-medium">Общее состояние:</span>
-                    <Badge :variant="statusInfo.variant" :class="statusInfo.class" class="text-base px-4 py-1">
+                    <span class="font-medium">Состояние:</span>
+                    <Badge :variant="statusInfo.variant" :class="statusInfo.class" class="text-sm sm:text-base px-3 sm:px-4 py-1">
                       {{ statusInfo.text }}
                     </Badge>
                   </div>
@@ -380,11 +380,11 @@ watch(websocketService.lastMessage, (newMessage) => {
                           :key="index"
                           class="p-4 border rounded-lg bg-secondary/30"
                         >
-                          <div class="flex justify-between items-start gap-4">
-                            <h5 class="text-lg font-semibold text-primary">{{ rec.product_name }}</h5>
-                            <div class="text-right flex-shrink-0">
+                          <div class="flex flex-col sm:flex-row justify-between items-start gap-4">
+                            <h5 class="text-base sm:text-lg font-semibold text-primary">{{ rec.product_name }}</h5>
+                            <div class="text-left sm:text-right flex-shrink-0 w-full sm:w-auto">
                                <p class="text-sm text-muted-foreground">Примерная смета</p>
-                               <p class="text-xl font-bold text-green-600">
+                               <p class="text-lg sm:text-xl font-bold text-green-600">
                                 {{ new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' }).format(rec.estimated_cost) }}
                                </p>
                             </div>
@@ -407,7 +407,7 @@ watch(websocketService.lastMessage, (newMessage) => {
                           </div>
 
                         <p class="text-xs text-muted-foreground pt-2">
-                          * Представленные решения и расчеты являются примерными и основаны на анализе рыночных данных. Рекомендуется консультация со специалистом.
+                          * Представленные решения и расчеты являются примерными. Рекомендуется консультация со специалистом.
                         </p>
                       </div>
                     </div>
@@ -422,14 +422,15 @@ watch(websocketService.lastMessage, (newMessage) => {
           </AccordionItem>
           
           <AccordionItem value="item-charts" v-if="detailedAnalysisState === 'success' && detailedAnalysisResult">
-            <AccordionTrigger class="text-lg">Детальная статистика</AccordionTrigger>
+            <AccordionTrigger class="text-base sm:text-lg">Детальная статистика</AccordionTrigger>
             <AccordionContent class="pt-4 space-y-4">
               <!-- --- ИЗМЕНЕННЫЙ БЛОК С КНОПКАМИ И ПОДСКАЗКАМИ --- -->
-              <div class="flex gap-2">
+              <div class="flex gap-2 flex-wrap">
                 <div v-for="metric in metrics" :key="metric.id" class="relative group">
                   <Button
                     :variant="activeChart === metric.id ? 'default' : 'outline'"
                     @click="activeChart = metric.id"
+                    size="sm"
                   >
                     {{ metric.label }}
                   </Button>
@@ -449,7 +450,7 @@ watch(websocketService.lastMessage, (newMessage) => {
           </AccordionItem>
           
           <AccordionItem value="item-history">
-            <AccordionTrigger class="text-lg">История анализов</AccordionTrigger>
+            <AccordionTrigger class="text-base sm:text-lg">История анализов</AccordionTrigger>
             <AccordionContent class="pt-4">
               <!-- Реализация истории -->
               <div v-if="isHistoryLoading" class="text-muted-foreground">Загрузка...</div>
@@ -465,7 +466,7 @@ watch(websocketService.lastMessage, (newMessage) => {
                       isCurrentAnalysis(item.id) ? 'border-primary bg-primary/5' : ''
                     ]"
                   >
-                    <div class="flex flex-wrap justify-between gap-2">
+                    <div class="flex flex-col sm:flex-row sm:justify-between gap-2">
                       <div>
                         <p class="font-medium">{{ getAnalysisTypeLabel(item.analysis_type) }} анализ</p>
                         <p class="text-sm text-muted-foreground">Статус: {{ item.status }}</p>
@@ -482,7 +483,7 @@ watch(websocketService.lastMessage, (newMessage) => {
                       >
                         Посмотреть результат
                       </Button>
-                      <Badge v-if="isCurrentAnalysis(item.id)" variant="outline">Текущий просмотр</Badge>
+                      <Badge v-if="isCurrentAnalysis(item.id)" variant="outline">Текущий</Badge>
                     </div>
                   </div>
               </div>
@@ -490,7 +491,7 @@ watch(websocketService.lastMessage, (newMessage) => {
           </AccordionItem>
 
           <AccordionItem value="item-settings">
-            <AccordionTrigger class="text-lg">Настройки</AccordionTrigger>
+            <AccordionTrigger class="text-base sm:text-lg">Настройки</AccordionTrigger>
             <AccordionContent class="pt-4 space-y-8">
               <form @submit.prevent="handleUpdateField" class="space-y-4">
                 <div>
@@ -518,7 +519,7 @@ watch(websocketService.lastMessage, (newMessage) => {
               <div class="p-4 border border-destructive/50 rounded-lg space-y-3">
                 <h4 class="font-semibold text-destructive">Опасная зона</h4>
                 <p class="text-sm text-muted-foreground">
-                  Удаление поля — необратимое действие. Вся история анализов для этого поля будет также удалена.
+                  Удаление поля — необратимое действие.
                 </p>
                 <Button variant="destructive" type="button" @click="openDeleteConfirmation">Удалить поле</Button>
               </div>
@@ -528,7 +529,7 @@ watch(websocketService.lastMessage, (newMessage) => {
         </Accordion>
       </div>
 
-      <div class="flex-shrink-0 h-1/2 mt-4 rounded-lg overflow-hidden border">
+      <div class="flex-shrink-0 h-1/3 mt-4 rounded-lg overflow-hidden border">
         <MapComponent :key="field.id" :fields="[field]" :selected-field-id="field.id" :read-only="true"/>
       </div>
 

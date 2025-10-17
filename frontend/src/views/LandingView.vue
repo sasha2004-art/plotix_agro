@@ -5,7 +5,7 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16">
           <div class="flex items-center gap-2">
-            <Sprout class="w-8 h-8 text-green-600" />
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-green-600"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
             <span class="text-xl font-bold text-gray-900">Plotix-Agro</span>
           </div>
           <nav class="hidden md:flex items-center gap-8">
@@ -15,9 +15,9 @@
             <a href="#contact" class="text-gray-600 hover:text-gray-900">Контакты</a>
           </nav>
           <div class="flex items-center gap-3">
-            <router-link to="/login" class="px-4 py-2 text-gray-700 hover:text-gray-900">Войти</router-link>
-            <router-link to="/register" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
-              Попробовать бесплатно
+            <router-link to="/login" class="px-4 py-2 text-gray-700 hover:text-gray-900 text-sm sm:text-base">Войти</router-link>
+            <router-link to="/register" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm sm:text-base">
+              Попробовать
             </router-link>
           </div>
         </div>
@@ -25,17 +25,17 @@
     </header>
 
     <!-- Hero Section -->
-    <section class="py-20 px-4 sm:px-6 lg:px-8">
+    <section class="py-16 sm:py-20 px-4 sm:px-6 lg:px-8">
       <div class="max-w-7xl mx-auto">
         <div class="grid lg:grid-cols-2 gap-12 items-center">
-          <div>
-            <h1 class="text-5xl font-bold text-gray-900 leading-tight mb-6">
+          <div class="text-center lg:text-left">
+            <h1 class="text-4xl sm:text-5xl font-bold text-gray-900 leading-tight mb-6">
               Мониторинг полей с помощью ИИ и спутниковых данных
             </h1>
-            <p class="text-xl text-gray-600 mb-8 leading-relaxed">
-              Отслеживайте состояние посевов в режиме реального времени, получайте точные прогнозы урожайности и принимайте обоснованные решения для вашего агробизнеса
+            <p class="text-lg sm:text-xl text-gray-600 mb-8 leading-relaxed">
+              Отслеживайте состояние посевов, получайте точные прогнозы и принимайте обоснованные решения для вашего агробизнеса.
             </p>
-            <div class="flex flex-col sm:flex-row gap-4">
+            <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
               <router-link to="/register" class="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium text-center">
                 Начать бесплатно
               </router-link>
@@ -55,21 +55,21 @@
     </section>
 
     <!-- Features Section (Chess Layout) -->
-    <section id="features" class="py-20 px-4 sm:px-6 lg:px-8 bg-gray-50">
+    <section id="features" class="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 bg-gray-50">
       <div class="max-w-7xl mx-auto">
-        <div class="text-center mb-16">
-          <h2 class="text-4xl font-bold text-gray-900 mb-4">Возможности платформы</h2>
-          <p class="text-xl text-gray-600">Все инструменты для эффективного управления полями</p>
+        <div class="text-center mb-12 sm:mb-16">
+          <h2 class="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">Возможности платформы</h2>
+          <p class="text-lg sm:text-xl text-gray-600">Все инструменты для эффективного управления полями</p>
         </div>
 
         <!-- Feature 1 -->
-        <div class="grid lg:grid-cols-2 gap-12 items-center mb-20">
+        <div class="grid lg:grid-cols-2 gap-12 items-center mb-16 sm:mb-20">
           <div>
             <div class="inline-flex items-center justify-center w-12 h-12 bg-green-100 rounded-lg mb-4">
               <Satellite class="w-6 h-6 text-green-600" />
             </div>
-            <h3 class="text-3xl font-bold text-gray-900 mb-4">Спутниковый мониторинг</h3>
-            <p class="text-lg text-gray-600 mb-6 leading-relaxed">
+            <h3 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">Спутниковый мониторинг</h3>
+            <p class="text-base sm:text-lg text-gray-600 mb-6 leading-relaxed">
               Получайте актуальные снимки ваших полей каждые 3-5 дней. Анализируйте индекс NDVI для оценки состояния растительности и выявления проблемных зон на ранних стадиях.
             </p>
             <ul class="space-y-3">
@@ -95,7 +95,7 @@
         </div>
 
         <!-- Feature 2 -->
-        <div class="grid lg:grid-cols-2 gap-12 items-center mb-20">
+        <div class="grid lg:grid-cols-2 gap-12 items-center mb-16 sm:mb-20">
           <div class="order-last lg:order-first">
             <div class="aspect-video bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200 p-4">
               <img src="/static/ai-static.png" alt="AI Analytics" class="w-full h-full object-contain" />
@@ -105,8 +105,8 @@
             <div class="inline-flex items-center justify-center w-12 h-12 bg-green-100 rounded-lg mb-4">
               <Brain class="w-6 h-6 text-green-600" />
             </div>
-            <h3 class="text-3xl font-bold text-gray-900 mb-4">ИИ-аналитика</h3>
-            <p class="text-lg text-gray-600 mb-6 leading-relaxed">
+            <h3 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">ИИ-аналитика</h3>
+            <p class="text-base sm:text-lg text-gray-600 mb-6 leading-relaxed">
               Искусственный интеллект анализирует данные и предоставляет точные прогнозы урожайности, рекомендации по уходу за посевами и предупреждения о потенциальных проблемах.
             </p>
             <ul class="space-y-3">
@@ -132,8 +132,8 @@
             <div class="inline-flex items-center justify-center w-12 h-12 bg-green-100 rounded-lg mb-4">
               <BarChart3 class="w-6 h-6 text-green-600" />
             </div>
-            <h3 class="text-3xl font-bold text-gray-900 mb-4">Детальная аналитика</h3>
-            <p class="text-lg text-gray-600 mb-6 leading-relaxed">
+            <h3 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">Детальная аналитика</h3>
+            <p class="text-base sm:text-lg text-gray-600 mb-6 leading-relaxed">
               Визуализируйте данные в удобных графиках и отчетах. Отслеживайте динамику изменений, сравнивайте поля между собой и принимайте решения на основе фактов.
             </p>
             <ul class="space-y-3">
@@ -161,11 +161,11 @@
     </section>
 
     <!-- Pricing Section -->
-    <section id="pricing" class="py-20 px-4 sm:px-6 lg:px-8">
+    <section id="pricing" class="py-16 sm:py-20 px-4 sm:px-6 lg:px-8">
       <div class="max-w-7xl mx-auto">
-        <div class="text-center mb-16">
-          <h2 class="text-4xl font-bold text-gray-900 mb-4">Выберите подходящий тариф</h2>
-          <p class="text-xl text-gray-600">Гибкие планы для любого масштаба бизнеса</p>
+        <div class="text-center mb-12 sm:mb-16">
+          <h2 class="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">Выберите подходящий тариф</h2>
+          <p class="text-lg sm:text-xl text-gray-600">Гибкие планы для любого масштаба бизнеса</p>
         </div>
 
         <div class="grid md:grid-cols-3 gap-8">
@@ -282,7 +282,7 @@
         <div class="grid md:grid-cols-4 gap-8 mb-8">
           <div>
             <div class="flex items-center gap-2 mb-4">
-              <Sprout class="w-6 h-6 text-green-500" />
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-green-500"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
               <span class="text-xl font-bold text-white">Plotix-Agro</span>
             </div>
             <p class="text-sm leading-relaxed">
@@ -329,7 +329,7 @@
 </template>
 
 <script setup>
-import { Sprout, Play, Satellite, Brain, BarChart3, Check, Mail, Phone } from 'lucide-vue-next'
+import { Play, Satellite, Brain, BarChart3, Check, Mail, Phone } from 'lucide-vue-next'
 </script>
 
 <style scoped>

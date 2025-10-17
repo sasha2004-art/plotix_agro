@@ -1,9 +1,9 @@
 <template>
-  <div class="flex h-full flex-col lg:flex-row gap-6">
-    <aside class="w-full lg:w-1/3 flex flex-col h-[50vh] lg:h-full">
+  <div class="flex h-full flex-col lg:flex-row gap-4 sm:gap-6">
+    <aside class="w-full lg:w-1/3 xl:w-1/4 flex flex-col h-[50vh] lg:h-full">
       <div class="flex justify-between items-center mb-4 flex-shrink-0">
-        <h1 class="text-3xl font-bold">Мои поля</h1>
-        <Button @click="startCreationMode">Создать новое поле</Button>
+        <h1 class="text-2xl sm:text-3xl font-bold">Мои поля</h1>
+        <Button @click="startCreationMode">Создать</Button>
       </div>
 
       <Card v-if="newGeometry" class="mb-4 flex-shrink-0">
@@ -12,8 +12,8 @@
           <CardDescription>Задайте название для выделенной области.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form @submit.prevent="handleCreateField" class="flex flex-wrap items-end gap-4">
-            <div class="flex-1 min-w-[160px]">
+          <form @submit.prevent="handleCreateField" class="flex flex-col gap-4">
+            <div class="w-full">
               <Label for="fieldName">Название поля</Label>
               <Input
                 id="fieldName"
@@ -22,7 +22,7 @@
                 required
               />
             </div>
-            <div class="flex-1 min-w-[160px]">
+            <div class="w-full">
               <Label for="fieldCrop">Культура</Label>
               <Input
                 id="fieldCrop"
@@ -51,7 +51,7 @@
         </div>
         <div v-else-if="!fields.length" class="h-full flex flex-col items-center justify-center text-center p-8">
           <h2 class="text-xl font-semibold">У вас пока нет полей</h2>
-          <p class="text-muted-foreground mt-2">Нажмите "Создать новое поле", чтобы начать.</p>
+          <p class="text-muted-foreground mt-2">Нажмите "Создать", чтобы начать.</p>
         </div>
         <div v-else class="divide-y">
           <FieldListItem
@@ -67,7 +67,7 @@
     <main class="flex-1 h-full min-h-[300px] lg:min-h-0 rounded-lg overflow-hidden relative">
       <div
         v-if="isCreationMode"
-        class="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-background/80 text-foreground px-4 py-2 rounded-full shadow-lg animate-pulse"
+        class="absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-background/80 text-foreground px-4 py-2 rounded-full shadow-lg animate-pulse text-sm text-center"
       >
         <p>Выделите ваше поле на карте, используя инструмент "Полигон".</p>
       </div>
@@ -244,7 +244,3 @@ watch(websocketService.lastMessage, (newMessage) => {
   }
 });
 </script>
-
-<style scoped>
-/* Стили для DashboardView */
-</style>
