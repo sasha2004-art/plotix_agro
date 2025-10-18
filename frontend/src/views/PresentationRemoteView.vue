@@ -156,6 +156,7 @@ onUnmounted(() => {
   max-width: 80%;
   color: #f9fafb; /* gray-50 */
 }
+
 .remote-controls {
   display: flex;
   justify-content: space-between;
