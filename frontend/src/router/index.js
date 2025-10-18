@@ -9,7 +9,7 @@ import MonitoringLayout from '../layouts/MonitoringLayout.vue';
 import NotFoundView from '../views/NotFoundView.vue';
 import ServerErrorView from '../views/ServerErrorView.vue';
 import PresentationView from '../views/PresentationView.vue';
-// import PresentationRemoteView from '../views/PresentationRemoteView.vue'; // <-- УДАЛЕНО
+import PresentationRemoteView from '../views/PresentationRemoteView.vue'; // <-- ДОБАВЛЕНО
 import SettingsView from '../views/SettingsView.vue';
 
 const routes = [
@@ -19,13 +19,13 @@ const routes = [
     component: PresentationView,
     meta: { requiresAuth: true },
   },
-  // --- НОВЫЙ МАРШРУТ ДЛЯ ПУЛЬТА --- // <-- БЛОК УДАЛЕН
-  // {
-  //   path: '/presentation/remote',
-  //   name: 'PresentationRemote',
-  //   component: PresentationRemoteView,
-  //   meta: { requiresAuth: true },
-  // },
+  // --- НОВЫЙ МАРШРУТ ДЛЯ ПУЛЬТА ---
+  {
+    path: '/presentation/remote',
+    name: 'PresentationRemote',
+    component: PresentationRemoteView,
+    meta: { requiresAuth: true },
+  },
   {
     path: '/',
     name: 'Landing',

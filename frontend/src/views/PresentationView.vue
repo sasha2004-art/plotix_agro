@@ -1,5 +1,6 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted, watch } from 'vue';
+import websocketService from '@/services/websocketService';
 
 const slidesNodeList = ref(null);
 const slidesArray = ref([]);
@@ -55,15 +56,24 @@ onMounted(() => {
   }, 50);
   
   document.addEventListener('keydown', handleKeydown);
-    // --- ЛОГИКА WEBSOCKET УДАЛЕНА ---
+  websocketService.connect();
 });
 
 onUnmounted(() => {
   document.removeEventListener('keydown', handleKeydown);
-    // --- ЛОГИКА WEBSOCKET УДАЛЕНА --- 
+  websocketService.disconnect();
 });
 
-// --- СЛУШАТЕЛЬ СООБЩЕНИЙ ОТ ПУЛЬТА УДАЛЕН ---
+// --- СЛУШАТЕЛЬ СООБЩЕНИЙ ОТ ПУЛЬТА ---
+watch(websocketService.lastMessage, (newMessage) => {
+  if (newMessage && newMessage.type === 'presentation_control') {
+    if (newMessage.action === 'next') {
+      nextSlide();
+    } else if (newMessage.action === 'prev') {
+      prevSlide();
+    }
+  }
+});
 </script>
 
 <template>
