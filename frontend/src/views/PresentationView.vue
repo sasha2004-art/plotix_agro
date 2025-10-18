@@ -304,6 +304,16 @@ watch(websocketService.lastMessage, (newMessage) => {
                     <h3 class="fade-in-up delay-1">Умное поле. Богатый урожай.</h3>
                 </div>
             </section>
+            
+            <!-- Слайд 18: КОНТАКТЫ/ССЫЛКА -->
+            <section class="slide" style="background-color: #f3f4f6;">
+                <div class="slide-content" style="color: #1f2937;">
+                    <h2 class="fade-in-up" style="color: #4b5563;">Попробуйте сами</h2>
+                    <a href="https://p-a.up.railway.app" target="_blank" class="project-link fade-in-up delay-1">
+                        p-a.up.railway.app
+                    </a>
+                </div>
+            </section>
         </div>
     </div>
 </template>
@@ -452,6 +462,28 @@ watch(websocketService.lastMessage, (newMessage) => {
     width: 100%;
     height: 100%;
 }
+
+/* --- СТИЛЬ ССЫЛКИ --- */
+.project-link {
+    display: inline-block;
+    font-size: clamp(1.8rem, 4.5vw, 4rem); /* Крупный размер */
+    font-weight: 700;
+    color: var(--dark-green); /* Акцентный цвет */
+    text-decoration: none;
+    padding: 10px 20px;
+    border-radius: 10px;
+    background-color: white;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.06);
+    transition: transform 0.2s, box-shadow 0.2s;
+    letter-spacing: -0.01em;
+    margin-top: 2rem;
+}
+
+.project-link:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2), 0 4px 6px -4px rgb(0 0 0 / 0.15);
+}
+
 
 /* --- Демо-мокап и визуалы --- */
 .demo-mockup {

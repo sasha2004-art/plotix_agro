@@ -5,7 +5,7 @@ import Button from '@/components/ui/Button.vue';
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
 
 // Это должно соответствовать количеству слайдов в PresentationView.vue
-const totalSlides = 18; // Всего 18 слайдов (индексы 0-17)
+const totalSlides = 19; // ИЗМЕНЕНО: 19 слайдов (индексы 0-18)
 
 const currentSlide = ref(0);
 
@@ -59,7 +59,10 @@ const speakerNotes = [
     "Как нам удалось добиться такой простоты? Благодаря элегантным технологиям.",
 
     // # Слайд 16 (продолжение)
-    "Наш бэкенд на FastAPI и Python — это наш движок, он невероятно быстрый. Задачи по обработке гигабайтов снимков выполняет Celery.\nИнтерфейс на Vue.js и Mapbox — лёгкий, отзывчивый и интуитивно понятный. Мы потратили сотни часов, чтобы вам не пришлось думать, куда нажать.\nИ, наконец, интеллект. Мы анализируем снимки Sentinel-2 с помощью Rasterio. А большая языковая модель LLaMA 3.1 — это наш переводчик. Она берёт сложный язык спутников... и говорит с вами на простом человеческом."
+    "Наш бэкенд на FastAPI и Python — это наш движок, он невероятно быстрый. Задачи по обработке гигабайтов снимков выполняет Celery.\nИнтерфейс на Vue.js и Mapbox — лёгкий, отзывчивый и интуитивно понятный. Мы потратили сотни часов, чтобы вам не пришлось думать, куда нажать.\nИ, наконец, интеллект. Мы анализируем снимки Sentinel-2 с помощью Rasterio. А большая языковая модель LLaMA 3.1 — это наш переводчик. Она берёт сложный язык спутников... и говорит с вами на простом человеческом.",
+    
+    // # Слайд 17 (Финальный)
+    "Спасибо за внимание. Plotix Agro — это умное поле и богатый урожай. Отсканируйте код или перейдите по ссылке, чтобы попробовать прямо сейчас!"
 ];
 
 const currentNote = computed(() => speakerNotes[currentSlide.value] || "Конец презентации.");
@@ -122,6 +125,7 @@ onUnmounted(() => {
   color: #d1d5db; /* gray-300 */
   padding: 2rem;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  box-sizing: border-box; 
 }
 .remote-header {
   text-align: center;
@@ -146,7 +150,7 @@ onUnmounted(() => {
   padding: 2rem 0;
 }
 .speaker-notes p {
-  font-size: 1.8rem;
+  font-size: 1.8rem; /* ИЗМЕНЕНО */
   line-height: 1.4;
   text-align: center;
   max-width: 80%;
