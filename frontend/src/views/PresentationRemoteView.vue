@@ -113,30 +113,32 @@ onUnmounted(() => {
     </footer>
   </div>
 </template>
+
 <style scoped>
 .remote-container {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background-color: #111827; /* gray-900 */
-  color: #d1d5db; /* gray-300 */
+  background-color: #111827;
+  color: #d1d5db;
   padding: 2rem;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  box-sizing: border-box; /* Добавлено для корректного расчета размеров */
 }
 .remote-header {
   text-align: center;
-  border-bottom: 1px solid #374151; /* gray-700 */
+  border-bottom: 1px solid #374151;
   padding-bottom: 1rem;
   flex-shrink: 0;
 }
 .remote-header h1 {
   font-size: 1.5rem;
   font-weight: 600;
-  color: #f9fafb; /* gray-50 */
+  color: #f9fafb;
 }
 .remote-header p {
   font-size: 1rem;
-  color: #9ca3af; /* gray-400 */
+  color: #9ca3af;
 }
 .speaker-notes {
   flex-grow: 1;
@@ -146,18 +148,18 @@ onUnmounted(() => {
   padding: 2rem 0;
 }
 .speaker-notes p {
-  font-size: 2.5rem;
+  font-size: 1.8rem;
   line-height: 1.4;
   text-align: center;
   max-width: 80%;
-  color: #f9fafb; /* gray-50 */
+  color: #f9fafb;
 }
 .remote-controls {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid #374151; /* gray-700 */
+  border-top: 1px solid #374151;
   flex-shrink: 0;
 }
 .control-button {
@@ -168,15 +170,24 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  background-color: #1f2937; /* gray-800 */
+  background-color: #1f2937;
   color: #f9fafb;
 }
 .control-button:hover {
-    background-color: #374151; /* gray-700 */
+    background-color: #374151;
 }
 .control-button:disabled {
     background-color: #111827;
-    color: #4b5563; /* gray-600 */
+    color: #4b5563;
     opacity: 0.5;
+}
+</style>
+
+<!-- ======================= ИЗМЕНЕНИЕ ЗДЕСЬ ======================= -->
+<style>
+/* Глобальные стили для этого компонента, чтобы убрать белую кайму */
+html, body {
+  background-color: #111827 !important;
+  overflow: hidden; /* Предотвращаем появление полосы прокрутки */
 }
 </style>
