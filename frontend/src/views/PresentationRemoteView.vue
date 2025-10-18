@@ -113,32 +113,30 @@ onUnmounted(() => {
     </footer>
   </div>
 </template>
-
 <style scoped>
 .remote-container {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background-color: #111827;
-  color: #d1d5db;
+  background-color: #111827; /* gray-900 */
+  color: #d1d5db; /* gray-300 */
   padding: 2rem;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  box-sizing: border-box; /* Добавлено для корректного расчета размеров */
 }
 .remote-header {
   text-align: center;
-  border-bottom: 1px solid #374151;
+  border-bottom: 1px solid #374151; /* gray-700 */
   padding-bottom: 1rem;
   flex-shrink: 0;
 }
 .remote-header h1 {
   font-size: 1.5rem;
   font-weight: 600;
-  color: #f9fafb;
+  color: #f9fafb; /* gray-50 */
 }
 .remote-header p {
   font-size: 1rem;
-  color: #9ca3af;
+  color: #9ca3af; /* gray-400 */
 }
 .speaker-notes {
   flex-grow: 1;
@@ -152,14 +150,14 @@ onUnmounted(() => {
   line-height: 1.4;
   text-align: center;
   max-width: 80%;
-  color: #f9fafb;
+  color: #f9fafb; /* gray-50 */
 }
 .remote-controls {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid #374151;
+  border-top: 1px solid #374151; /* gray-700 */
   flex-shrink: 0;
 }
 .control-button {
@@ -170,14 +168,15 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  background-color: #1f2937;
+  background-color: #1f2937; /* gray-800 */
   color: #f9fafb;
 }
 .control-button:hover {
-    background-color: #374151;
+    background-color: #374151; /* gray-700 */
 }
 .control-button:disabled {
     background-color: #111827;
-    color: #4b5563;
+    color: #4b5563; /* gray-600 */
     opacity: 0.5;
 }
+</style>
