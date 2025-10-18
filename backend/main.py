@@ -145,11 +145,14 @@ async def websocket_endpoint(websocket: WebSocket, user: schemas.UserOut = Depen
         
     await manager.connect(user.id, websocket)
     try:
-        # --- БЛОК ИЗМЕНЕН ---
-        # Теперь мы не просто ждем, а слушаем, обрабатываем и пересылаем сообщения.
+        # --- ИЗМЕНЕНИЕ ЗДЕСЬ ---
+        # Теперь цикл не пересылает сообщение, а просто ждет, 
+        # чтобы соединение оставалось открытым. 
+        # Логика отправки будет в другом месте.
         while True:
+            # Ожидаем сообщение от клиента (например, от пульта)
             data = await websocket.receive_text()
-            # Просто пересылаем полученное сообщение другим клиентам этого же пользователя
+            # Получив сообщение, транслируем его всем остальным клиентам этого пользователя
             await manager.broadcast_to_user_peers(user.id, data, sender=websocket)
         # --- КОНЕЦ ИЗМЕНЕНИЙ ---
     except WebSocketDisconnect:
