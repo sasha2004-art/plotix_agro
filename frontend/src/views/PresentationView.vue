@@ -1,6 +1,5 @@
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue';
-import websocketService from '@/services/websocketService';
+import { ref, onMounted, onUnmounted } from 'vue';
 
 const slidesNodeList = ref(null);
 const slidesArray = ref([]);
@@ -56,32 +55,15 @@ onMounted(() => {
   }, 50);
   
   document.addEventListener('keydown', handleKeydown);
-  
-  // --- ЛОГИКА WEBSOCKET ---
-  // Убедитесь, что сервис настроен корректно в вашем проекте
-  if (websocketService && websocketService.connect) {
-      websocketService.connect();
-  }
+    // --- ЛОГИКА WEBSOCKET УДАЛЕНА ---
 });
 
 onUnmounted(() => {
   document.removeEventListener('keydown', handleKeydown);
-  if (websocketService && websocketService.disconnect) {
-      websocketService.disconnect();
-  }
+    // --- ЛОГИКА WEBSOCKET УДАЛЕНА --- 
 });
 
-// --- СЛУШАЕМ СООБЩЕНИЯ ОТ ПУЛЬТА ---
-watch(() => websocketService.lastMessage, (newMessage) => {
-  if (!newMessage) return;
-  
-  // Используем опциональную цепочку на случай, если структура сообщения отличается
-  if (newMessage?.action === 'presentation_next') {
-    nextSlide();
-  } else if (newMessage?.action === 'presentation_prev') {
-    prevSlide();
-  }
-}, { deep: true });
+// --- СЛУШАТЕЛЬ СООБЩЕНИЙ ОТ ПУЛЬТА УДАЛЕН ---
 </script>
 
 <template>
