@@ -16,7 +16,19 @@ const connect = () => {
     return;
   }
 
-  const wsUrl = `${import.meta.env.VITE_WS_URL}?token=${token}`;
+  // Определяем адрес WebSocket.
+  // - Если задан абсолютный ws:// или wss:// URL — используем его (dev).
+  // - Если задан относительный путь (напр. /ws) или ничего — строим
+  //   абсолютный адрес от текущего origin (prod, за nginx).
+  const configuredWsUrl = import.meta.env.VITE_WS_URL;
+  let wsUrl;
+  if (configuredWsUrl && /^wss?:\/\//.test(configuredWsUrl)) {
+    wsUrl = `${configuredWsUrl}?token=${token}`;
+  } else {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const path = configuredWsUrl || '/ws';
+    wsUrl = `${protocol}//${window.location.host}${path}?token=${token}`;
+  }
 
   socket = new WebSocket(wsUrl);
 

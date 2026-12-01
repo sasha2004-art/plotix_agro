@@ -55,8 +55,8 @@ onMounted(() => {
     map = new mapboxgl.Map({
       container: mapContainer.value,
       style: 'mapbox://styles/mapbox/satellite-streets-v12',
-      center: [45, 54], // <-- ИЗМЕНЕНИЕ ЗДЕСЬ
-      zoom: 4,         // <-- И ИЗМЕНЕНИЕ ЗДЕСЬ
+      center: [37.3810, 55.6390], // Солнцево, Москва
+      zoom: 12,
     });
 
     if (!props.readOnly) {
@@ -102,8 +102,12 @@ onMounted(() => {
       
       if (props.fields.length > 0) {
         drawExistingFields(props.fields);
-        // Не центрируемся на полях при первой загрузке, чтобы показать общую карту
-        // zoomToFeatures(props.fields);
+        // На главной карте оставляем вид по умолчанию (Солнцево, Москва).
+        // В карточке поля приближаемся к выбранному полю.
+        if (props.selectedFieldId !== null && props.selectedFieldId !== undefined) {
+          const selectedField = props.fields.find(f => f.id === props.selectedFieldId);
+          if (selectedField) zoomToFeatures([selectedField]);
+        }
       }
       
       updateActiveLayers(props.activeLayers);
@@ -162,11 +166,8 @@ const updateActiveLayers = (layers) => {
 watch(() => props.fields, (newFields, oldFields) => {
   if (map && oldFields) {
     drawExistingFields(newFields);
-    // Условие, чтобы карта не "прыгала" обратно к общему виду при каждом обновлении
-    if (newFields.length > 0 && oldFields.length === 0 && !props.selectedFieldId) {
-      // Можно раскомментировать, если хотите, чтобы при появлении первого поля карта приближалась к нему
-      // zoomToFeatures(newFields);
-    }
+    // Не приближаем карту автоматически при появлении полей,
+    // чтобы на главной сохранялся вид по умолчанию (Солнцево, Москва).
   }
 }, { deep: true });
 

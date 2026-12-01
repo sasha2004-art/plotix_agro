@@ -2,7 +2,9 @@ import axios from 'axios';
 
 const apiClient = axios.create({
   // УБЕДИТЕСЬ, ЧТО ЗДЕСЬ НЕТ /api/v1
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000',
+  // В продакшене baseURL пустой -> запросы идут на тот же origin (/api/v1/...)
+  // и nginx проксирует их на backend. В dev-режиме работает Vite proxy (vite.config.js).
+  baseURL: import.meta.env.VITE_API_BASE_URL ?? '',
   headers: {
     'Content-Type': 'application/json',
   },

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { LayoutGrid, Map, Settings, HelpCircle, LogOut } from 'lucide-vue-next';
+import { LayoutGrid, Map, Settings, HelpCircle, LogOut, Camera } from 'lucide-vue-next';
 import authService from '@/services/authService';
 import userService from '@/services/userService';
 
@@ -10,6 +10,7 @@ const user = ref(null);
 
 const navLinks = [
   { to: '/monitoring', icon: LayoutGrid, text: 'Мониторинг' },
+  { to: '/monitoring/photo', icon: Camera, text: 'Анализ по фото' },
   // { to: '/monitoring/map', icon: Map, text: 'Карта полей' },
   { to: '/monitoring/settings', icon: Settings, text: 'Настройки' },
   { to: '/monitoring/help', icon: HelpCircle, text: 'Помощь' },
@@ -54,7 +55,7 @@ onMounted(() => {
           :key="link.to"
           :to="link.to"
           class="flex items-center space-x-3 px-3 py-2.5 rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors text-sm font-medium"
-          active-class="bg-green-100/80 dark:bg-green-900/50 text-green-700 dark:text-green-300 font-semibold"
+          exact-active-class="bg-green-100/80 dark:bg-green-900/50 text-green-700 dark:text-green-300 font-semibold"
         >
           <component :is="link.icon" class="h-5 w-5" />
           <span>{{ link.text }}</span>

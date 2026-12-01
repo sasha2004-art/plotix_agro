@@ -20,7 +20,21 @@ export default {
    * @param {number} fieldId ID поля.
    * @returns {Promise} Promise от axios запроса.
    */
-  startDetailedAnalysis(fieldId) {
-    return apiClient.post(`${API_PREFIX}/analysis/detailed/${fieldId}`);
+  startDetailedAnalysis(fieldId, analysisDate) {
+    const config = {};
+    if (analysisDate) {
+      config.params = { analysis_date: analysisDate };
+    }
+    return apiClient.post(`${API_PREFIX}/analysis/detailed/${fieldId}`, null, config);
+  },
+
+  analyzePhoto(file, crop, note) {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (crop) formData.append('crop', crop);
+    if (note) formData.append('note', note);
+    return apiClient.post(`${API_PREFIX}/analysis/photo`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
   },
 };

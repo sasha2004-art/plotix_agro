@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, computed } from 'vue';
+import { ref, watch, computed, onUnmounted } from 'vue';
 import { Icon } from '@iconify/vue';
 import {
   Dialog,
@@ -50,6 +50,9 @@ const updateError = ref(null);
 const isDeleteConfirmOpen = ref(false);
 const isDeleting = ref(false);
 const deleteError = ref(null);
+const analysisDate = ref('');
+const todayIso = new Date().toISOString().slice(0, 10);
+let analysisPollTimer = null;
 
 // --- НОВЫЙ БЛОК: ОПИСАНИЯ МЕТРИК ДЛЯ ПОДСКАЗОК ---
 const metrics = ref([
@@ -109,6 +112,56 @@ const isUpdateDisabled = computed(() => {
 });
 
 // --- Функции ---
+const stopAnalysisPolling = () => {
+  if (analysisPollTimer) {
+    clearInterval(analysisPollTimer);
+    analysisPollTimer = null;
+  }
+};
+
+const handleAnalysisSuccess = (result, taskId) => {
+  if (currentDetailedTaskId.value !== taskId) return;
+  pendingHistorySelectionId.value = null;
+  applyAnalysisResult(result, {
+    id: taskId,
+    createdAt: null,
+    analysis_type: 'DETAILED',
+    status: 'SUCCESS',
+    source: 'latest'
+  });
+  currentDetailedTaskId.value = null;
+  stopAnalysisPolling();
+  fetchHistory();
+  emit('analysis-complete');
+};
+
+const startAnalysisPolling = (taskId) => {
+  stopAnalysisPolling();
+  if (!taskId || !props.field?.id) return;
+  analysisPollTimer = setInterval(async () => {
+    if (!currentDetailedTaskId.value || currentDetailedTaskId.value !== taskId) {
+      stopAnalysisPolling();
+      return;
+    }
+    try {
+      const response = await fieldService.getAnalysisHistory(props.field.id);
+      const history = Array.isArray(response.data) ? response.data : [];
+      analysisHistory.value = history;
+      const matched = history.find((item) => item.id === taskId);
+      if (matched && matched.status === 'SUCCESS' && matched.result_data) {
+        handleAnalysisSuccess(matched.result_data, taskId);
+      } else if (matched && matched.status === 'FAILED') {
+        detailedAnalysisError.value = matched.result_data?.error || 'Произошла ошибка в воркере.';
+        detailedAnalysisState.value = 'error';
+        currentDetailedTaskId.value = null;
+        stopAnalysisPolling();
+      }
+    } catch (error) {
+      // сетевые ошибки игнорируем, попробуем на следующем тике
+    }
+  }, 2000);
+};
+
 const resetDetailedAnalysisState = () => {
   detailedAnalysisState.value = 'idle';
   detailedAnalysisResult.value = null;
@@ -116,6 +169,7 @@ const resetDetailedAnalysisState = () => {
   currentDetailedTaskId.value = null;
   currentAnalysisMeta.value = null;
   pendingHistorySelectionId.value = null;
+  stopAnalysisPolling();
 };
 
 const formatDate = (isoString) => {
@@ -189,7 +243,7 @@ const startDetailedAnalysis = async () => {
   resetDetailedAnalysisState();
   detailedAnalysisState.value = 'pending';
   try {
-    const response = await analysisService.startDetailedAnalysis(props.field.id);
+    const response = await analysisService.startDetailedAnalysis(props.field.id, analysisDate.value || undefined);
     currentDetailedTaskId.value = response.data.task_id;
     emit('analysis-started', { fieldId: props.field.id, taskId: response.data.task_id });
   } catch (error) {
@@ -290,17 +344,7 @@ watch(websocketService.lastMessage, (newMessage) => {
   
   if (newMessage.event === "detailed_analysis_complete" && newMessage.task_id === currentDetailedTaskId.value) {
     if (newMessage.status === 'SUCCESS') {
-      pendingHistorySelectionId.value = newMessage.task_id;
-      applyAnalysisResult(newMessage.result, {
-        id: newMessage.task_id,
-        createdAt: null,
-        analysis_type: 'DETAILED',
-        status: newMessage.status,
-        source: 'latest'
-      });
-      currentDetailedTaskId.value = null;
-      fetchHistory(); // Обновляем историю
-      emit('analysis-complete'); // Сообщаем родителю, что надо обновить список полей
+      handleAnalysisSuccess(newMessage.result, newMessage.task_id);
     } else {
       detailedAnalysisError.value = newMessage.result?.error || 'Произошла ошибка в воркере.';
       detailedAnalysisState.value = 'error';
@@ -310,6 +354,15 @@ watch(websocketService.lastMessage, (newMessage) => {
   } else if (newMessage.field_id === props.field?.id) {
       fetchHistory(); // Обновляем историю, если пришел апдейт по этому полю
   }
+});
+
+watch(currentDetailedTaskId, (id) => {
+  if (id) startAnalysisPolling(id);
+  else stopAnalysisPolling();
+});
+
+onUnmounted(() => {
+  stopAnalysisPolling();
 });
 
 </script>
@@ -331,7 +384,14 @@ watch(websocketService.lastMessage, (newMessage) => {
             <AccordionTrigger class="text-base sm:text-lg">Детальный AI-анализ</AccordionTrigger>
             <AccordionContent class="space-y-4 pt-4">
               
-              <div v-if="detailedAnalysisState === 'idle'">
+              <div v-if="detailedAnalysisState === 'idle'" class="space-y-3">
+                <div class="max-w-xs">
+                  <Label for="analysisDate" class="text-sm">Дата снимка (необязательно)</Label>
+                  <Input id="analysisDate" v-model="analysisDate" type="date" :max="todayIso" class="mt-1" />
+                  <p class="text-xs text-muted-foreground mt-1">
+                    Если не указать — возьмётся самый свежий снимок. ИИ учтёт сезон и дату.
+                  </p>
+                </div>
                 <Button @click="startDetailedAnalysis">Запустить детальный анализ</Button>
               </div>
 
@@ -358,6 +418,18 @@ watch(websocketService.lastMessage, (newMessage) => {
                       от {{ formatDate(currentAnalysisMeta.createdAt) }}
                     </span>
                     <Badge v-if="isViewingHistorical" variant="outline">Из истории</Badge>
+                  </div>
+                  <div
+                    v-if="detailedAnalysisResult.source_image"
+                    class="text-xs text-muted-foreground mb-3 space-y-0.5"
+                  >
+                    <p v-if="detailedAnalysisResult.source_image.datetime">
+                      Снимок Sentinel-2: {{ formatDate(detailedAnalysisResult.source_image.datetime) }}
+                      <span v-if="detailedAnalysisResult.source_image.cloud_cover != null">
+                        · облачность {{ Number(detailedAnalysisResult.source_image.cloud_cover).toFixed(1) }}%
+                      </span>
+                    </p>
+                    <p v-if="detailedAnalysisResult.source_image.note">{{ detailedAnalysisResult.source_image.note }}</p>
                   </div>
                   <div class="flex items-center gap-4 mb-4">
                     <span class="font-medium">Состояние:</span>
@@ -415,7 +487,13 @@ watch(websocketService.lastMessage, (newMessage) => {
 
                   </div>
                 </div>
-                <Button @click="startDetailedAnalysis" variant="outline">Провести анализ заново</Button>
+                <div class="flex flex-wrap items-end gap-3">
+                  <div>
+                    <Label for="analysisDateAgain" class="text-sm">Дата снимка для нового анализа</Label>
+                    <Input id="analysisDateAgain" v-model="analysisDate" type="date" :max="todayIso" class="mt-1 w-44" />
+                  </div>
+                  <Button @click="startDetailedAnalysis" variant="outline">Провести анализ заново</Button>
+                </div>
               </div>
 
             </AccordionContent>

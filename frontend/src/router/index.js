@@ -5,6 +5,8 @@ import LandingView from '../views/LandingView.vue';
 import LoginView from '../views/LoginView.vue';
 import RegisterView from '../views/RegisterView.vue';
 import MonitoringView from '../views/MonitoringView.vue';
+import PhotoAnalysisView from '../views/PhotoAnalysisView.vue';
+import HelpView from '../views/HelpView.vue';
 import MonitoringLayout from '../layouts/MonitoringLayout.vue';
 import NotFoundView from '../views/NotFoundView.vue';
 import ServerErrorView from '../views/ServerErrorView.vue';
@@ -52,9 +54,19 @@ const routes = [
         component: MonitoringView,
       },
       {
+        path: 'photo',
+        name: 'PhotoAnalysis',
+        component: PhotoAnalysisView,
+      },
+      {
         path: 'settings', // -> будет доступен по /dashboard/settings
         name: 'Settings',
         component: SettingsView,
+      },
+      {
+        path: 'help',
+        name: 'Help',
+        component: HelpView,
       },
     ],
   },
