@@ -2,8 +2,10 @@
 
 import os
 import json
+import base64
+from datetime import datetime
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, status, Header, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Header, Query, UploadFile, File, Form
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -13,7 +15,7 @@ from database import SessionLocal
 from auth import get_current_user
 from tasks import trigger_fast_analysis_task, trigger_detailed_analysis_task
 from websocket_manager import manager
-from llm_service import get_interpretation_from_llm
+from llm_service import get_interpretation_from_llm, analyze_field_photo
 
 router = APIRouter(
     prefix="/analysis",
@@ -32,13 +34,23 @@ class WorkerCallbackData(BaseModel):
     status: str
     result_data: dict | None = None
 
-def determine_potential_problems(statistics: dict) -> list[str]:
+def _is_dormant_season(observation_date: str | None = None) -> bool:
+    """Поздняя осень / зима / ранняя весна: низкий NDVI естественен."""
+    try:
+        month = int(str(observation_date)[5:7]) if observation_date else datetime.utcnow().month
+    except (ValueError, TypeError, IndexError):
+        month = datetime.utcnow().month
+    return month == 11 or month in (12, 1, 2, 3)
+
+
+def determine_potential_problems(statistics: dict, observation_date: str | None = None) -> list[str]:
     """
     Эвристически определяет список возможных проблем на поле на основе статистики.
+    Учитывает сезон: зимой низкий NDVI/NDWI — норма.
     """
     problems = []
     if not statistics:
-        return ["LOW_NDVI"]
+        return [] if _is_dormant_season(observation_date) else ["LOW_NDVI"]
 
     ndvi_stats = statistics.get('ndvi', {})
     ndwi_stats = statistics.get('ndwi', {})
@@ -46,6 +58,11 @@ def determine_potential_problems(statistics: dict) -> list[str]:
     ndvi_mean = ndvi_stats.get('mean', 0)
     ndwi_mean = ndwi_stats.get('mean', 0)
     ndvi_std = ndvi_stats.get('std_dev', 0)
+
+    if _is_dormant_season(observation_date):
+        if ndvi_std > 0.15:
+            problems.append("FIELD_VARIABILITY")
+        return list(set(problems))
 
     if ndvi_mean < 0.45:
         problems.append("LOW_NDVI")
@@ -108,11 +125,13 @@ def start_fast_analysis(
 @router.post("/detailed/{field_id}", response_model=schemas.AnalysisRequestResponse, status_code=status.HTTP_202_ACCEPTED)
 def start_detailed_analysis(
     field_id: int,
+    analysis_date: str | None = Query(None, description="Дата снимка в формате YYYY-MM-DD"),
     db: Session = Depends(get_db),
     current_user: schemas.UserOut = Depends(get_current_user)
 ):
     """
     Запускает детальный анализ поля, создавая задачу в Celery.
+    Если указана analysis_date, воркер подберёт снимок ближе всего к этой дате.
     """
     field = crud.get_field_by_id(db, field_id)
     if not field:
@@ -120,6 +139,12 @@ def start_detailed_analysis(
 
     if field.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorized to analyze this field")
+
+    if analysis_date:
+        try:
+            datetime.strptime(analysis_date, "%Y-%m-%d")
+        except ValueError:
+            raise HTTPException(status_code=422, detail="analysis_date должен быть в формате YYYY-MM-DD")
 
     analysis_record = crud.create_analysis_result(
         db=db, 
@@ -136,7 +161,8 @@ def start_detailed_analysis(
     celery_task = trigger_detailed_analysis_task.delay(
         str(analysis_record.id),
         field.id,
-        geometry_dict
+        geometry_dict,
+        analysis_date
     )
     
     crud.update_celery_task_id(db, analysis_id=analysis_record.id, celery_task_id=celery_task.id)
@@ -180,9 +206,12 @@ async def analysis_callback(
         
         field_info = analysis_record.field
         statistics = final_result_data.get("statistics", {})
+        source_image = final_result_data.get("source_image") or {}
+        observation_date = (source_image.get("datetime") or source_image.get("requested_date") or "")[:10] or None
+        print(f"[{data.analysis_id}] Observation date: {observation_date}")
 
         if field_info and statistics:
-            problem_types = determine_potential_problems(statistics)
+            problem_types = determine_potential_problems(statistics, observation_date)
             print(f"[{data.analysis_id}] Heuristically determined problems: {problem_types}")
 
             relevant_products = []
@@ -197,7 +226,8 @@ async def analysis_callback(
                 statistics=statistics,
                 products=unique_products,
                 field_area=field_info.area_hectares,
-                crop_type=field_info.crop
+                crop_type=field_info.crop,
+                observation_date=observation_date
             )
             
             final_result_data['interpretation'] = interpretation
@@ -235,3 +265,24 @@ async def analysis_callback(
     await manager.send_personal_message(json.dumps(websocket_message), owner_id)
 
     return {"message": "Callback processed successfully."}
+
+
+@router.post("/photo", status_code=status.HTTP_200_OK)
+async def analyze_photo(
+    file: UploadFile = File(...),
+    crop: str | None = Form(None),
+    note: str | None = Form(None),
+    current_user: schemas.UserOut = Depends(get_current_user)
+):
+    """Анализ фотографии поля/растений мультимодальной LLM."""
+    content_type = file.content_type or ""
+    if not content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Загрузите файл изображения (JPEG, PNG, WebP)")
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="Пустой файл")
+    if len(data) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Файл слишком большой (максимум 15 МБ)")
+    data_url = f"data:{content_type};base64,{base64.b64encode(data).decode()}"
+    report = await analyze_field_photo(data_url, crop=crop, note=note)
+    return report

@@ -16,7 +16,7 @@ pyproj
 shapely
 
 celery==5.3.6
-redis==5.0.4
+redis>=6.1.0
 google-generativeai
 groq
 tenacity
